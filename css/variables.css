@@ -1,0 +1,102 @@
+/* ============================================================
+   LITTLE SURVIVALISTS — design tokens
+   Single source of truth for colours, type, radii, spacing,
+   shadows and motion. All other CSS files consume these.
+   ============================================================ */
+
+:root {
+  /* ---- Palette: base ---- */
+  --c-bg-sky: #a8e0ff;
+  --c-bg-deep: #2a6f97;
+  --c-ink: #073b4c;
+  --c-ink-soft: #2f5d70;
+  --c-card: #fffdf7;
+  --c-card-alt: #fff3d6;
+
+  /* ---- Palette: accents ---- */
+  --c-green: #4caf50;
+  --c-green-deep: #2e7d32;
+  --c-green-soft: #a5d6a7;
+  --c-orange: #ff9800;
+  --c-orange-deep: #e65100;
+  --c-yellow: #ffd166;
+  --c-red: #ef5350;
+  --c-red-soft: #ffe0e0;
+  --c-teal: #26c6da;
+  --c-teal-deep: #00838f;
+  --c-purple: #8e6ff7;
+  --c-purple-deep: #5e35b1;
+
+  /* ---- Palette: category tints used per chapter & mascot ---- */
+  --c-c1: #2e9e5b; /* Wild Woods — leafy green */
+  --c-c1-soft: #d9f2df;
+  --c-c2: #ef7d30; /* Safe & Smart — warm orange */
+  --c-c2-soft: #ffe8d3;
+  --c-c3: #1f8fb8; /* Water Ways — river blue   */
+  --c-c3-soft: #d4eef7;
+  --c-c4: #c9a13b; /* Sunny Peak — golden yellow */
+  --c-c4-soft: #f9efd4;
+
+  /* ---- Text ---- */
+  --c-on-accent: #ffffff;
+  --c-text-title: #083d2d;
+  --c-text-body: #274b50;
+
+  /* ---- Typography ---- */
+  --font-body: "Baloo 2", "Comic Sans MS", "Segoe UI Rounded", "Segoe UI",
+    system-ui, sans-serif;
+  --font-display: "Baloo 2", "Comic Sans MS", "Segoe UI Rounded", "Segoe UI",
+    system-ui, sans-serif;
+  --fs-xs: 0.78rem;
+  --fs-sm: 0.92rem;
+  --fs-md: 1.05rem;
+  --fs-lg: 1.35rem;
+  --fs-xl: 1.8rem;
+  --fs-2xl: 2.35rem;
+  --fs-hero: clamp(2.6rem, 7vw, 4.2rem);
+
+  /* ---- Radii: friendly rounded everywhere ---- */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-xl: 36px;
+  --r-2xl: 48px;
+  --r-pill: 999px;
+
+  /* ---- Spacing scale ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 18px;
+  --sp-5: 26px;
+  --sp-6: 38px;
+  --sp-7: 54px;
+
+  /* ---- Elevation ---- */
+  --sh-soft: 0 2px 10px rgba(7, 59, 76, 0.08);
+  --sh-card: 0 6px 22px rgba(7, 59, 76, 0.12);
+  --sh-pop: 0 10px 34px rgba(7, 59, 76, 0.18);
+  --sh-btn: 0 4px 0 rgba(7, 59, 76, 0.22);
+  --sh-btn-pressed: 0 1px 0 rgba(7, 59, 76, 0.22);
+
+  /* ---- Motion ---- */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 150ms;
+  --t-med: 320ms;
+  --t-slow: 650ms;
+
+  /* ---- Layout ---- */
+  --app-max-w: 1180px;
+  --topbar-h: 72px;
+}
+
+/* Reduced-motion users: disable non-essential animation */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-med: 0ms;
+    --t-slow: 0ms;
+    --ease-bounce: ease-out;
+  }
+}

@@ -1,0 +1,489 @@
+/* ============================================================
+   LITTLE SURVIVALISTS — per-screen styles
+   Only styles that are unique to a specific screen live here.
+   Everything reusable lives in components.css.
+   ============================================================ */
+
+/* ============ 1. Main menu ============ */
+.screen--menu {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+}
+
+.game-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.game-logo__crest {
+  font-size: clamp(64px, 12vw, 110px);
+  line-height: 1;
+  filter: drop-shadow(0 8px 10px rgba(7, 59, 76, 0.3));
+  animation: mascot-bob 3s ease-in-out infinite;
+}
+
+.game-logo__title {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin: 0;
+  color: var(--c-text-title);
+  text-shadow: 0 3px 0 var(--c-green-soft);
+  line-height: 1.05;
+}
+
+.game-logo__title .accent {
+  color: var(--c-orange-deep);
+  text-shadow: 0 3px 0 rgba(255, 209, 102, 0.6);
+}
+
+.game-logo__tagline {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--c-ink-soft);
+  margin: 0;
+}
+
+.menu-intro {
+  max-width: 52ch;
+  font-size: var(--fs-md);
+}
+
+.menu-footnote {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-soft);
+  opacity: 0.8;
+  max-width: 40ch;
+  text-align: center;
+  margin: 0;
+}
+
+/* ============ 2. Character selection (card-free) ============ */
+
+/* Two large standalone illustrations on the game background */
+.character-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(24px, 8vw, 90px);
+  flex: 1;
+  padding: var(--sp-4) 0 var(--sp-2);
+}
+
+/* the pick target is just the art + name — no card, no box */
+.character-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  background: none;
+  border: none;
+  padding: var(--sp-3);
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-bounce);
+}
+
+.character-pick:hover { transform: translateY(-6px) scale(1.02); }
+
+.character-pick__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-xl);
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* soft glow halo behind the selected character */
+.character-pick__aura {
+  position: absolute;
+  inset: -8% -14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(255, 244, 179, 0.55) 0%,
+    rgba(255, 244, 179, 0.22) 45%,
+    transparent 72%);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--t-med) ease, transform var(--t-med) var(--ease-bounce);
+  pointer-events: none;
+}
+
+.character-pick.is-selected .character-pick__aura {
+  opacity: 1;
+  transform: scale(1);
+  animation: aura-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes aura-pulse {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.12); transform: scale(1.045); }
+}
+
+.character-pick.is-selected .explorer__image--free {
+  animation: pick-bounce 0.6s var(--ease-bounce);
+}
+
+@keyframes pick-bounce {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.09) translateY(-10px); }
+  70%  { transform: scale(0.98) translateY(2px); }
+  100% { transform: scale(1); }
+}
+
+@media (max-width: 560px) {
+  .character-stage { gap: var(--sp-2); }
+  .character-pick .explorer__image--free { height: 210px; }
+  .character-pick__name { font-size: var(--fs-lg); }
+}
+
+/* ============ 3. Adventure selection (master world map) ============ */
+
+.map-select__heading {
+  text-align: center;
+}
+
+.screen--chapters .world-map {
+  flex: 1;
+  min-height: 380px;
+}
+
+/* Clickable landmark over a map location — soft rounded bubble,
+   no buttons or rectangular cards. Calm at rest; one marker at a
+   time scales + glows on hover/focus, with a friendly name tag. */
+.map-spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.map-spot:focus-visible {
+  outline: 3px solid var(--c-purple);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+/* the landmark itself: a plump circular bubble holding the icon */
+.map-spot__bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #fffef8, var(--c-card) 75%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow: 0 6px 14px rgba(7, 59, 76, 0.28);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+/* chapter icon floats in the bubble */
+.map-spot__label {
+  font-size: 38px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(7, 59, 76, 0.35));
+}
+
+/* Crisp friendly name tag — hidden by default, pops up over the
+   marker on hover/focus only (no permanent labels). */
+.map-spot__name {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translate(-50%, -100%) scale(0.8);
+  white-space: nowrap;
+  padding: 4px 14px;
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  border: 3px solid var(--c-yellow);
+  box-shadow: var(--sh-card);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  color: var(--c-text-title);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) var(--ease-bounce);
+}
+
+/* HOVER / FOCUS: scale + glow the marker, show its name tag */
+.map-spot:hover,
+.map-spot:focus-visible {
+  z-index: 5;
+}
+
+.map-spot:hover .map-spot__bubble,
+.map-spot:focus-visible .map-spot__bubble {
+  transform: scale(1.16);
+  box-shadow:
+    0 10px 22px rgba(7, 59, 76, 0.34),
+    0 0 0 7px rgba(255, 244, 179, 0.6),
+    0 0 22px 8px rgba(255, 209, 102, 0.75);
+}
+
+.map-spot:hover .map-spot__name,
+.map-spot:focus-visible .map-spot__name {
+  opacity: 1;
+  transform: translate(-50%, -100%) scale(1);
+}
+
+.map-spot:active .map-spot__bubble {
+  transform: scale(1.05);
+}
+
+/* completed: small medal badge at the top-right of the bubble */
+.map-spot__medal {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 26px;
+  filter: drop-shadow(0 2px 3px rgba(7, 59, 76, 0.4));
+  z-index: 2;
+}
+
+/* locked: soft grey bubble + small lock at the bottom-right */
+.map-spot--locked .map-spot__bubble {
+  background: radial-gradient(circle at 30% 25%, #f4f4f0, #e8e8e2 75%);
+  border-color: rgba(255, 253, 247, 0.8);
+}
+
+.map-spot--locked .map-spot__label {
+  filter: grayscale(0.7) brightness(0.85) drop-shadow(0 3px 4px rgba(7, 59, 76, 0.35));
+  opacity: 0.75;
+}
+
+.map-spot__lock {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 24px;
+  filter: drop-shadow(0 2px 3px rgba(7, 59, 76, 0.4));
+  z-index: 2;
+}
+
+/* ============ 4. Chapter intro ============ */
+.screen--chapter-intro {
+  gap: var(--sp-4);
+}
+
+.screen--chapter-intro .stage {
+  min-height: 300px;
+}
+
+.chapter-intro__title {
+  font-size: var(--fs-2xl);
+  margin: 0;
+}
+
+.chapter-intro__learn {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--chapter-tint, var(--c-c1-soft));
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+/* ============ 5. Mission gameplay (shell) ============ */
+.screen--mission {
+  gap: var(--sp-4);
+}
+
+.mission-shell__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.mission-shell__title {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+}
+
+.mission-shell__placeholder {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  align-items: center;
+  text-align: center;
+}
+
+.mission-shell__note {
+  max-width: 56ch;
+}
+
+.mission-paths {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Choice "pebbles": soft rounded landmarks floating over the stage —
+   no rectangular cards. Each is a plump circle + label underneath. */
+.mission-path {
+  flex: 0 1 190px;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+  animation: pebble-bob 3s ease-in-out infinite;
+}
+
+.mission-path:nth-child(2) { animation-delay: -1s; }
+.mission-path:nth-child(3) { animation-delay: -2s; }
+
+@keyframes pebble-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.mission-path__pebble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 44% 56% 52% 48%; /* softly organic, not a perfect circle */
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.25),
+    0 0 0 0 rgba(255, 244, 179, 0);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.mission-path:hover .mission-path__pebble {
+  transform: translateY(-4px) scale(1.07) rotate(-2deg);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px rgba(255, 244, 179, 0.55);
+}
+
+.mission-path:active .mission-path__pebble {
+  transform: translateY(1px) scale(0.95);
+}
+
+.mission-path__icon {
+  font-size: 44px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(7, 59, 76, 0.25));
+}
+
+.mission-path__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  margin: 0;
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Feedback after a decision: a rounded speech-bubble, not a card */
+.mission-feedback {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--c-card);
+  border: 4px solid var(--fb-color, var(--c-green));
+  box-shadow: var(--sh-pop);
+  animation: feedback-pop 380ms var(--ease-bounce) both;
+}
+
+@keyframes feedback-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+
+.mission-feedback__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  color: var(--c-text-title);
+}
+
+/* ============ Rumah Kita map introduction ============ */
+.screen--map-intro {
+  padding: var(--sp-3);
+}
+
+/* ============ 6. Chapter completion ============ */
+.screen--chapter-complete {
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-4);
+}
+
+.completion-crest {
+  --mascot-size: 128px;
+  --mascot-bg: var(--c-yellow);
+  --mascot-border: var(--c-c4);
+}
+
+.completion-stats {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.completion-stats .stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 90px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  border: 3px solid rgba(7, 59, 76, 0.15);
+  box-shadow: var(--sh-soft);
+}
+
+.stat__value {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  color: var(--c-text-title);
+}
+
+.stat__label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-ink-soft);
+}
+
+.completion-badges {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  justify-content: center;
+}

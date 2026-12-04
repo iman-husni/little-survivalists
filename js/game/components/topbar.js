@@ -1,0 +1,46 @@
+/**
+ * topbar.js — shared in-game top bar: back button, title, star count.
+ * Used by every screen except the main menu.
+ */
+
+import { h } from '/js/game/core/dom.js';
+import { go } from '/js/game/core/router.js';
+import { totalStars } from '/js/game/core/state.js';
+import { getCharacter } from '/js/game/components/characters.js';
+
+/**
+ * @param {Object} opts
+ * @param {string} opts.title
+ * @param {string|null} [opts.backTo] route id for the back button
+ * @param {boolean} [opts.showCharacter] show mini avatar chip
+ */
+export function topbar({ title, backTo = null, showCharacter = true }) {
+  const state = (window.__lsGetState?.()) ?? null;
+  const character = showCharacter && state ? getCharacter(state.characterId) : null;
+
+  return h('header', { class: 'topbar' },
+    backTo
+      ? h('button', {
+          class: 'btn btn--secondary btn--icon',
+          title: 'Go back',
+          'aria-label': 'Go back',
+          onclick: () => go(backTo),
+        }, '←')
+      : null,
+    h('span', { class: 'topbar__title' }, title),
+    h('span', { class: 'topbar__spacer' }),
+    h('div', { class: 'topbar__chips' },
+      character
+        ? h('span', { class: 'chip', title: `Playing as ${character.name}` },
+            h('span', { 'aria-hidden': 'true' }, character.art),
+            h('span', { class: 'sr-only' }, `Playing as ${character.name}`)
+          )
+        : null,
+      h('span', { class: 'chip chip--star', title: 'Stars earned' },
+        h('span', { 'aria-hidden': 'true' }, '⭐'),
+        h('span', {}, String(totalStars())),
+        h('span', { class: 'sr-only' }, 'stars earned')
+      )
+    )
+  );
+}

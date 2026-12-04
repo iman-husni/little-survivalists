@@ -1,0 +1,159 @@
+/* ============================================================
+   LITTLE SURVIVALISTS — base reset, typography, elemental styles
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  color: var(--c-ink);
+  background: linear-gradient(180deg, var(--c-bg-sky) 0%, #d8f3ff 55%, #eef9ff 100%);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Google-font-free fallback stack: "Baloo 2" is preferred if the
+   document later links it; otherwise rounded system fonts kick in. */
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--c-text-title);
+  line-height: 1.15;
+  margin: 0 0 var(--sp-3);
+}
+
+h1 { font-size: var(--fs-2xl); }
+h2 { font-size: var(--fs-xl); }
+h3 { font-size: var(--fs-lg); }
+
+p {
+  line-height: 1.55;
+  margin: 0 0 var(--sp-3);
+  color: var(--c-text-body);
+}
+
+img,
+svg {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--c-purple);
+  outline-offset: 3px;
+  border-radius: var(--r-xs);
+}
+
+.noscript-note {
+  margin: 40px auto;
+  max-width: 30ch;
+  text-align: center;
+  font-size: var(--fs-lg);
+}
+
+/* ---- Screen-reader-only helper ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============================================================
+   Buttons — chunky, rounded, pressable
+   ============================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  min-height: 48px; /* finger-friendly */
+  border: 3px solid rgba(7, 59, 76, 0.25);
+  border-radius: var(--r-pill);
+  background: var(--c-yellow);
+  color: var(--c-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  text-decoration: none;
+  box-shadow: var(--sh-btn);
+  transition: transform var(--t-fast) var(--ease-bounce),
+    box-shadow var(--t-fast) ease, filter var(--t-fast) ease;
+  user-select: none;
+}
+
+.btn:hover { filter: brightness(1.05); transform: translateY(-2px); }
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: var(--sh-btn-pressed);
+}
+
+.btn--primary {
+  background: var(--c-green);
+  border-color: var(--c-green-deep);
+  color: var(--c-on-accent);
+}
+
+.btn--secondary {
+  background: var(--c-card);
+}
+
+.btn--danger {
+  background: var(--c-red);
+  border-color: #b23633;
+  color: var(--c-on-accent);
+}
+
+.btn--big {
+  font-size: var(--fs-xl);
+  padding: var(--sp-4) var(--sp-6);
+  min-height: 62px;
+}
+
+.btn--small {
+  font-size: var(--fs-sm);
+  padding: var(--sp-2) var(--sp-4);
+  min-height: 40px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--sh-btn-pressed);
+}
+
+/* Icon-only button variant */
+.btn--icon {
+  padding: var(--sp-2);
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  font-size: var(--fs-lg);
+}

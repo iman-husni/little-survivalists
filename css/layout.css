@@ -1,0 +1,155 @@
+/* ============================================================
+   LITTLE SURVIVALISTS — app shell & responsive layout
+   ============================================================ */
+
+.app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A "screen" fills the app; screens animate in via .screen--enter */
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--app-max-w);
+  margin: 0 auto;
+  padding: var(--sp-4);
+  padding-top: calc(var(--topbar-h) + var(--sp-4));
+  animation: screen-in var(--t-med) var(--ease-bounce) both;
+}
+
+.screen--no-topbar {
+  padding-top: var(--sp-4);
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---- Top bar (shared across gameplay screens) ---- */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4);
+  background: rgba(255, 253, 247, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 3px solid rgba(7, 59, 76, 0.1);
+  z-index: 40;
+}
+
+.topbar__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__spacer { flex: 1; }
+
+.topbar__chips {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+/* Chip: small rounded status pill (stars, mission counter…) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  min-height: 38px;
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  border: 2px solid rgba(7, 59, 76, 0.18);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  box-shadow: var(--sh-soft);
+}
+
+.chip--star {
+  background: var(--c-yellow);
+  border-color: var(--c-c4);
+}
+
+/* ---- Generic centred stack for menus ---- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-4);
+}
+
+.stack--tight { gap: var(--sp-2); }
+
+/* ---- Card grid (chapter select, etc.) ---- */
+.grid {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.grid--chapters {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.grid--wide {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* ---- Footer/nav zone pinned to bottom of a screen ---- */
+.screen__actions {
+  margin-top: auto;
+  padding-top: var(--sp-4);
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 720px) {
+  :root {
+    --topbar-h: 60px;
+  }
+
+  .topbar {
+    padding: 0 var(--sp-3);
+  }
+
+  .topbar__title { font-size: var(--fs-sm); }
+
+  .chip { padding: 4px 10px; min-height: 34px; font-size: var(--fs-xs); }
+
+  .screen { padding: var(--sp-3); }
+
+  .btn--big { font-size: var(--fs-lg); }
+}
+
+@media (max-width: 460px) {
+  .topbar__title { max-width: 34vw; }
+
+  .screen__actions .btn { flex: 1 1 auto; }
+}
+
+/* Landscape phones: keep content compact */
+@media (max-height: 560px) and (orientation: landscape) {
+  .screen { padding-top: calc(var(--topbar-h) + var(--sp-2)); }
+  .screen__actions { padding-top: var(--sp-2); }
+}

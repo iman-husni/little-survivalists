@@ -1,0 +1,624 @@
+/* ============================================================
+   LITTLE SURVIVALISTS — reusable component styles
+   (cards, mascots, speech bubbles, scenery, progress elements)
+   ============================================================ */
+
+/* ---- Card: the base container for almost everything ---- */
+.card {
+  background: var(--c-card);
+  border-radius: var(--r-lg);
+  border: 3px solid rgba(7, 59, 76, 0.14);
+  box-shadow: var(--sh-card);
+  padding: var(--sp-4);
+}
+
+.card--alt { background: var(--c-card-alt); }
+
+.card--click {
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-bounce),
+    box-shadow var(--t-fast) ease;
+}
+
+.card--click:hover {
+  transform: translateY(-4px) rotate(-0.4deg);
+  box-shadow: var(--sh-pop);
+}
+
+/* ---- Mascot: an emoji-based round character avatar ---- */
+.mascot {
+  width: var(--mascot-size, 92px);
+  height: var(--mascot-size, 92px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--mascot-size, 92px) * 0.52);
+  line-height: 1;
+  background: var(--mascot-bg, var(--c-card));
+  border: 4px solid var(--mascot-border, rgba(7, 59, 76, 0.2));
+  box-shadow: var(--sh-card);
+  flex-shrink: 0;
+  animation: mascot-bob 2.6s ease-in-out infinite;
+}
+
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.mascot--still { animation: none; }
+
+/* ---- Speech bubble used by the narrator ---- */
+.bubble {
+  position: relative;
+  max-width: 640px;
+  background: var(--c-card);
+  border: 3px solid rgba(7, 59, 76, 0.16);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-card);
+  padding: var(--sp-4) var(--sp-5);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--c-text-body);
+}
+
+/* bubble tail pointing left-down toward the mascot */
+.bubble__tail {
+  position: absolute;
+  left: 26px;
+  bottom: -16px;
+  width: 26px;
+  height: 26px;
+  background: var(--c-card);
+  border-right: 3px solid rgba(7, 59, 76, 0.16);
+  border-bottom: 3px solid rgba(7, 59, 76, 0.16);
+  transform: rotate(45deg);
+  border-bottom-right-radius: 8px;
+}
+
+.bubble--echo {
+  font-style: italic;
+  background: var(--c-card-alt);
+}
+
+.bubble__speaker {
+  display: block;
+  font-style: normal;
+  font-weight: 800;
+  font-family: var(--font-display);
+  color: var(--c-text-title);
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ---- Mascot + bubble row ---- */
+.narrator {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 560px) {
+  .narrator { align-items: flex-start; }
+  .narrator .mascot { --mascot-size: 64px; }
+  .bubble { padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
+}
+
+/* ---- Scenery: layered 2.5D stage ---- */
+.stage {
+  position: relative;
+  width: 100%;
+  min-height: 240px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 3px solid rgba(7, 59, 76, 0.14);
+  box-shadow: var(--sh-card);
+}
+
+/* Approved environment reference image: fixed full-bleed chapter
+   wallpaper. cover + center keeps it crisp at any container size —
+   crops a little on off-ratio boxes instead of stretching. The
+   stage stays stationary; content layers above in normal flow. */
+.stage__frame {
+  position: relative;
+  aspect-ratio: 1376 / 768;
+  width: 100%;
+  border-radius: calc(var(--r-lg) - 6px);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: var(--stage-sky, #bfe9ff);
+  box-shadow: inset 0 0 0 3px rgba(7, 59, 76, 0.12);
+}
+
+.stage__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.stage__sky {
+  position: absolute;
+  inset: 0;
+  /* tinted per chapter via --stage-sky custom property */
+  background: linear-gradient(180deg, var(--stage-sky, #bfe9ff) 0%, var(--stage-horizon, #e8f7d6) 100%);
+}
+
+.stage__sun {
+  position: absolute;
+  top: 10%;
+  right: 8%;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0 30%, var(--c-yellow) 70%);
+  box-shadow: 0 0 34px rgba(255, 209, 102, 0.8);
+}
+
+.stage__ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  background: var(--stage-ground, #7ac74f);
+  border-top-left-radius: 50% 60px;
+  border-top-right-radius: 50% 60px;
+  box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* scenery props are absolutely-positioned big emoji */
+.stage__prop {
+  position: absolute;
+  font-size: var(--prop-size, 64px);
+  line-height: 1;
+  filter: drop-shadow(0 6px 6px rgba(7, 59, 76, 0.25));
+  user-select: none;
+}
+
+/* default prop placement slots (overridable via inline style) */
+.stage__prop--bl { left: 6%;  bottom: 22%; }
+.stage__prop--br { right: 6%; bottom: 24%; }
+.stage__prop--cl { left: 14%; top: 30%;  }
+.stage__prop--cr { right: 13%; top: 32%; }
+.stage__prop--mid { left: 50%; bottom: 18%; transform: translateX(-50%); }
+
+/* clouds drift slowly across the sky */
+.stage__cloud {
+  position: absolute;
+  font-size: 44px;
+  opacity: 0.9;
+  animation: cloud-drift 26s linear infinite;
+}
+
+@keyframes cloud-drift {
+  from { transform: translateX(-12%); }
+  to   { transform: translateX(105%); }
+}
+
+/* ---- Explorer character rendering ---- */
+.explorer {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.explorer__art {
+  width: var(--explorer-size, 150px);
+  height: var(--explorer-size, 150px);
+  border-radius: var(--r-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--explorer-size, 150px) * 0.6);
+  background: var(--explorer-bg, var(--c-card));
+  border: 4px solid var(--explorer-border, rgba(7, 59, 76, 0.2));
+  box-shadow: var(--sh-card);
+}
+
+/* Official character artwork: square frame, centred, never cropped.
+   The crop includes the label sign and plants, so padding keeps the
+   whole figure comfortably inside the frame on both characters. */
+.explorer__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: calc(var(--r-lg) - 6px);
+  display: block;
+  margin: 0 auto;
+  padding: var(--sp-2);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.explorer__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--c-text-title);
+  font-size: var(--fs-md);
+}
+
+/* Frameless standalone character art (transparent PNG) */
+.explorer__image--free {
+  width: auto;
+  height: var(--explorer-size, 260px);
+  max-width: 100%;
+  object-fit: contain;
+  padding: 0;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 14px rgba(7, 59, 76, 0.28));
+}
+
+/* selected-state ring on character cards */
+.card--selectable { position: relative; }
+
+.card--selectable[aria-pressed="true"] {
+  border-color: var(--c-green);
+  box-shadow: 0 0 0 4px var(--c-green-soft), var(--sh-pop);
+  transform: translateY(-4px);
+}
+
+.card--selectable[aria-pressed="true"] .explorer__art {
+  --explorer-border: var(--c-green);
+}
+
+/* ---- Chapter identity card ---- */
+.chapter-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  text-align: left;
+}
+
+.chapter-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.chapter-card__badge {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  background: var(--chapter-accent, var(--c-green));
+  color: #fff;
+  border: 3px solid rgba(7, 59, 76, 0.2);
+  flex-shrink: 0;
+}
+
+.chapter-card__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
+  margin: 0;
+}
+
+.chapter-card__subtitle {
+  font-size: var(--fs-sm);
+  color: var(--c-ink-soft);
+  margin: 0;
+}
+
+.chapter-card__desc {
+  font-size: var(--fs-sm);
+  margin: 0;
+  flex: 1;
+}
+
+/* ---- Mission progress dots ---- */
+.mission-dots {
+  display: flex;
+  gap: 6px;
+  padding: 0;
+  margin: var(--sp-2) 0 0;
+  list-style: none;
+}
+
+.mission-dots li {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(7, 59, 76, 0.15);
+  border: 2px solid rgba(7, 59, 76, 0.25);
+}
+
+.mission-dots li.is-done {
+  background: var(--c-green);
+  border-color: var(--c-green-deep);
+}
+
+.mission-dots li.is-current {
+  background: var(--c-yellow);
+  border-color: var(--c-c4);
+  transform: scale(1.2);
+}
+
+/* ---- Feedback toast ---- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 20px);
+  background: var(--c-ink);
+  color: #fff;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  box-shadow: var(--sh-pop);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+  transition: opacity var(--t-med) ease, transform var(--t-med) var(--ease-bounce);
+  max-width: 88vw;
+  text-align: center;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---- Achievement badge ---- */
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  border: 3px solid rgba(7, 59, 76, 0.15);
+  box-shadow: var(--sh-soft);
+  min-width: 96px;
+}
+
+.badge__medal {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.badge__label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-text-title);
+  text-align: center;
+}
+
+.badge--locked {
+  filter: grayscale(0.9);
+  opacity: 0.6;
+}
+
+/* ---- Confetti burst on completion screens ---- */
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 55;
+}
+
+.confetti i {
+  position: absolute;
+  top: -14px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+
+/* ---- World map (Rumah Kita hub) ---- */
+.world-map {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 3px solid rgba(7, 59, 76, 0.14);
+  box-shadow: var(--sh-card);
+  background: var(--c-bg-sky);
+}
+
+/* Full-bleed cover wallpaper stage: the map artwork, the route SVG
+   and the hotspots all share this one box, so everything stays
+   aligned at any size. cover + center = crisp, never stretched. */
+.map-frame {
+  position: relative;
+  aspect-ratio: 779 / 435;
+  width: 100%;
+  border-radius: calc(var(--r-lg) - 8px);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: var(--c-bg-sky);
+}
+
+/* Route SVG overlays the artwork in the same coordinate space */
+.map-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Playful curved trail following the traced road:
+   - a wide soft glow "sunbeam" underlay,
+   - a warm dashed line with rounded caps on top. */
+.map-route__glow {
+  fill: none;
+  stroke: rgba(255, 244, 179, 0.5);
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: blur(6px);
+}
+
+.map-route__trail {
+  fill: none;
+  stroke: var(--c-yellow);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 18; /* dots along the road */
+  opacity: 0.95;
+  filter: drop-shadow(0 1px 2px rgba(7, 59, 76, 0.3));
+}
+
+/* the traced road itself is invisible; footsteps glow along it */
+.map-route__trace {
+  fill: none;
+  stroke: none;
+}
+
+/* Glowing teardrop footsteps sampled along the traced road */
+.map-route__step path {
+  fill: var(--c-yellow);
+  stroke: rgba(7, 59, 76, 0.35);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.9));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: step-pop 360ms var(--ease-bounce) both;
+}
+
+@keyframes step-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ---- Arrival crossfade into the chapter environment ---- */
+.map-arrival {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 850ms ease-in;
+}
+
+.map-arrival.is-visible {
+  opacity: 1;
+}
+
+/* ---- Destination highlight during travel ---- */
+.map-dest {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.9;
+  transition: opacity var(--t-med) ease;
+}
+
+.map-dest__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  filter: drop-shadow(0 3px 5px rgba(7, 59, 76, 0.35));
+}
+
+.map-dest.is-lit .map-dest__icon {
+  animation: dest-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes dest-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.6)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.95)); }
+}
+
+/* ---- Cloud dialogue bubble (map intro) ---- */
+.map-dialogue {
+  position: absolute;
+  right: 3%;
+  bottom: 4%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  max-width: min(46ch, 62%);
+  transition: opacity var(--t-med) ease, transform var(--t-med) var(--ease-bounce);
+}
+
+.map-dialogue.is-hidden {
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  pointer-events: none;
+}
+
+.cloud-bubble {
+  position: relative;
+  background: var(--c-card);
+  border: 3px solid rgba(7, 59, 76, 0.16);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-card);
+  padding: var(--sp-4) var(--sp-5);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--c-text-body);
+}
+
+/* cloud puffs along the top edge */
+.cloud-bubble::before,
+.cloud-bubble::after {
+  content: "";
+  position: absolute;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--c-card);
+  border: 3px solid rgba(7, 59, 76, 0.16);
+}
+
+.cloud-bubble::before { left: 18%; }
+.cloud-bubble::after { right: 22%; width: 24px; height: 24px; top: -10px; }
+
+/* tail puff pointing down toward the character */
+.cloud-bubble .bubble__tail {
+  position: absolute;
+  left: 30px;
+  bottom: -16px;
+  width: 26px;
+  height: 26px;
+  background: var(--c-card);
+  border-right: 3px solid rgba(7, 59, 76, 0.16);
+  border-bottom: 3px solid rgba(7, 59, 76, 0.16);
+  transform: rotate(45deg);
+  border-bottom-right-radius: 8px;
+}
+
+@media (max-width: 560px) {
+  .map-step { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+  .map-dialogue { max-width: 92%; }
+  .cloud-bubble { padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
+}
