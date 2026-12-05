@@ -48,18 +48,19 @@
 .screen--mission .chapter2-mission { flex: 1; }
 
 /* ------------------------------------------------------------------ */
-/* Mission 1 — Camp Safety Detectives (4-hotspot cleanup, 100vh)       */
+/* Mission 1 — Camp Safety Detectives (spot-and-fix, 100vh)            */
 /* ------------------------------------------------------------------ */
 
 .m1-detective {
   align-items: stretch;
 }
 
-/* interactive 16:9 stage frame */
+/* ---- interactive 16:9 stage ----------------------------------------- */
+
 .m1-detective__stage {
   position: relative;
-  width: min(100%, calc((100vh - 220px) * 16 / 9));
-  max-height: calc(100vh - 190px);
+  width: min(100%, calc((100vh - 240px) * 16 / 9));
+  max-height: calc(100vh - 210px);
   aspect-ratio: 16 / 9;
   margin: 0 auto;
   border-radius: 16px;
@@ -67,52 +68,88 @@
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.16);
 }
 
+/* hotspots sit directly over their objects in scene-mission1-hazards.png:
+   campfire (46/47), tent ropes (58/48), axe+logs (40/64), muddy path (34/75) */
+
 .m1-detective__scene-img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 0.8s ease;
+  object-position: center;
+  transition: opacity 0.9s ease;
 }
 
-/* safe scene overlay: crossfades in over the messy one */
+/* safe-scene overlay for the completion crossfade */
 .m1-detective__safe-scene {
   position: absolute;
   inset: 0;
-  background: url('/assets/img/chapters/chapter2/scene-mission2-safe.png') center / cover no-repeat;
+  background-size: cover;
+  background-position: center;
   opacity: 0;
   transition: opacity 0.9s ease;
   pointer-events: none;
 }
 
-.m1-detective__stage.is-safe .m1-detective__safe-scene {
-  opacity: 1;
-}
+.m1-detective__stage.is-safe .m1-detective__safe-scene { opacity: 1; }
+.m1-detective__stage.is-safe .m1-detective__scene-img { opacity: 0; }
 
-.m1-detective__stage.is-safe .m1-detective__scene-img {
-  opacity: 0;
-}
+/* ---- top status bar: counter + 4 hazard badges ----------------------- */
 
-/* floating counter pill */
-.m1-detective__counter {
+.m1-detective__statusbar {
   position: absolute;
   top: 10px;
   left: 10px;
+  right: 10px;
   z-index: 12;
-  padding: 6px 14px;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.92);
   border: 2px solid #ffd54f;
-  font-size: 0.92rem;
-  font-weight: 700;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.m1-detective__counter strong {
+.m1-detective__count {
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m1-detective__count strong { color: #2e7d32; }
+
+.m1-detective__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eceff1;
+  border: 2px solid #b0bec5;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #607d8b;
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.m1-detective__badge-icon { font-size: 0.9rem; line-height: 1; }
+
+/* fixed hazards light their badge green */
+.m1-detective__badge.is-lit {
+  background: #e8f5e9;
+  border-color: #2e7d32;
   color: #2e7d32;
 }
 
-/* invisible hotspots */
+.m1-detective__badge.is-lit::after {
+  content: ' ✔';
+}
+
+/* ---- invisible hotspots ---------------------------------------------- */
+
 .m1-detective__spot {
   position: absolute;
   padding: 0;
@@ -124,7 +161,7 @@
 }
 
 .m1-detective__spot:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.2);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
 }
 
@@ -137,7 +174,6 @@
   pointer-events: none;
   background: rgba(76, 175, 80, 0.22);
   box-shadow: 0 0 0 3px #4caf50, 0 0 12px 4px rgba(76, 175, 80, 0.45);
-  animation: m1-glow 0.5s ease;
 }
 
 .m1-detective__spot.is-fixed::after {
@@ -145,27 +181,164 @@
   position: absolute;
   top: -10px;
   right: -10px;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   background: #fff;
   border-radius: 50%;
   padding: 1px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-  animation: m1-pop 0.3s ease;
 }
 
-@keyframes m1-glow {
-  0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
-  60% { box-shadow: 0 0 0 8px rgba(76, 175, 80, 0.4); }
-  100% { box-shadow: 0 0 0 3px #4caf50, 0 0 12px 4px rgba(76, 175, 80, 0.45); }
+/* ---- Scout Hazard Card overlay --------------------------------------- */
+
+.m1-detective__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  animation: m1-fade 0.2s ease;
 }
 
-@keyframes m1-pop {
-  0% { transform: scale(0); }
-  70% { transform: scale(1.25); }
-  100% { transform: scale(1); }
+@keyframes m1-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-/* bottom instruction / tip bar */
+.m1-detective__hazard-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(460px, 92vw);
+  max-height: 88vh;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 4px solid #7ac74f;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  animation: m1-card-pop 0.3s ease;
+}
+
+@keyframes m1-card-pop {
+  0% { transform: scale(0.88); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.m1-detective__hazard-card.is-shaking {
+  animation: m1-card-shake 0.4s ease;
+}
+
+@keyframes m1-card-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(9px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+.m1-detective__card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.15rem;
+  color: #2e7d32;
+}
+
+.m1-detective__card-icon { font-size: 1.4rem; line-height: 1; }
+
+.m1-detective__card-danger {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #455a64;
+  background: #fff3e0;
+  border: 2px solid #ffb74d;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.m1-detective__card-question {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #33691e;
+}
+
+.m1-detective__card-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* neutral at rest — no green giveaway; color reveals on click */
+.m1-detective__choice {
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background: #fffdf7;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.m1-detective__choice:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.m1-detective__choice:focus-visible {
+  outline: 3px solid #1b5e20;
+  outline-offset: 2px;
+}
+
+.m1-detective__choice.is-right {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.m1-detective__choice.is-wrong {
+  background: #dc2626;
+  border-color: #b91c1c;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.m1-detective__card-feedback {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #c62828;
+}
+
+.m1-detective__card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #cfd8dc;
+  background: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: #607d8b;
+}
+
+.m1-detective__card-close:hover { background: #eceff1; }
+
+/* ---- bottom tip bar --------------------------------------------------- */
+
 .m1-detective__tip {
   margin: 8px auto 0;
   padding: 8px 14px;
@@ -179,20 +352,22 @@
   border-radius: 12px;
 }
 
-/* celebration layer */
+/* ---- celebration ------------------------------------------------------ */
+
 .m1-detective__celebrate {
   position: absolute;
   inset: auto 0 8px 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   z-index: 14;
   animation: m1-rise 0.6s ease;
 }
 
 .m1-detective__celebrate-char {
-  max-height: 140px;
+  max-height: 135px;
   width: auto;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
 }
@@ -210,8 +385,10 @@
   white-space: nowrap;
 }
 
-.m1-detective__next {
-  align-self: center;
+.m1-detective__next-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 @keyframes m1-rise {
@@ -481,129 +658,169 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Mission 3 — Two-Column Single-Screen First-Aid                      */
+/* Mission 3 - My Safety Team (forest stage, 5-item kit, 100vh)        */
 /* ------------------------------------------------------------------ */
 
 .mission3-firstaid__layout {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   gap: 16px;
-  max-width: 880px;
+  max-width: 900px;
   margin: 0 auto;
   align-items: stretch;
   width: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
-/* ---- LEFT: large patient focus card ------------------------------- */
+/* ---- LEFT: rich forest stage with the patient ------------------------ */
+
+.mission3-firstaid__left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
 
 .mission3-firstaid__stage {
   position: relative;
+  flex: 1;
+  min-height: 220px;
+  max-height: 320px;
+  border-radius: 18px;
+  border: 3px solid #e0e0e0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  background: url('/assets/img/chapters/chapter2/scene-mission3-firstaid.png') center / cover no-repeat;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  max-height: 300px;
-  padding: 14px;
-  border-radius: 18px;
-  background:
-    linear-gradient(180deg, #d9f2ff 0%, #d9f2ff 34%, #a8df8e 34%, #7ac74f 100%);
-  border: 3px solid #e0e0e0;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
 }
 
 .mission3-firstaid__patient {
   width: auto;
-  max-width: 100%;
-  max-height: 270px;
+  max-width: 55%;
+  max-height: 88%;
   height: auto;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
-  transition: transform 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.45s ease;
 }
 
 .mission3-firstaid__patient.is-bounce {
-  animation: patient-bounce 0.5s ease;
+  animation: m3-patient-bounce 0.5s ease;
 }
 
 .mission3-firstaid__patient.is-healed {
-  filter: drop-shadow(0 3px 8px rgba(255, 214, 90, 0.65));
+  filter: drop-shadow(0 3px 10px rgba(255, 214, 90, 0.65));
 }
 
-@keyframes patient-bounce {
+@keyframes m3-patient-bounce {
   0%, 100% { transform: translateY(0); }
   35% { transform: translateY(-10px) scale(1.03); }
   65% { transform: translateY(-3px); }
 }
 
-/* floating effect badges over the knee */
-.mission3-firstaid__badges {
+/* knee drop-zone ring over the scraped knee */
+.mission3-firstaid__dropzone {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.mission3-firstaid__badge {
-  position: absolute;
-  left: 50%;
-  bottom: 42%;
-  background: #ffffff;
-  border: 2px solid #7ac74f;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
-  animation: badge-float 1.4s ease forwards;
-  white-space: nowrap;
-}
-
-@keyframes badge-float {
-  0% { opacity: 0; transform: translateY(6px) scale(0.8); }
-  20% { opacity: 1; transform: translateY(0) scale(1); }
-  75% { opacity: 1; transform: translateY(-22px); }
-  100% { opacity: 0; transform: translateY(-38px); }
-}
-
-/* victory banner inside the left card */
-.mission3-firstaid__victory-slot {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+  left: 54%;
+  top: 52%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border: 3px dashed rgba(255, 179, 0, 0.9);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
   z-index: 6;
+  animation: m3-dropzone-pulse 1.6s ease-in-out infinite;
 }
 
-.mission3-firstaid__victory {
+.mission3-firstaid__dropzone.is-dragover {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.2);
+  animation: none;
+}
+
+.mission3-firstaid__dropzone:focus-visible {
+  outline: 3px solid #1b5e20;
+  outline-offset: 2px;
+}
+
+@keyframes m3-dropzone-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 179, 0, 0.35); }
+}
+
+/* sparkles */
+.mission3-firstaid__sparkles {
   position: absolute;
-  left: 50%;
-  top: 10px;
-  transform: translateX(-50%);
-  background: #fff;
-  border: 3px solid #ffd54f;
-  border-radius: 14px;
-  padding: 8px 14px;
-  font-weight: 800;
-  font-size: 0.98rem;
-  color: #2e7d32;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
-  animation: victory-banner-drop 0.5s ease;
-  white-space: nowrap;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
 }
 
-@keyframes victory-banner-drop {
-  from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.9); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+.mission3-firstaid__sparkle {
+  position: absolute;
+  left: 54%;
+  top: 50%;
+  font-size: 1.4rem;
+  animation: m3-sparkle 1.1s ease forwards;
 }
 
-/* ---- RIGHT: helper card (leader + kit, tracker, tray, status) ----- */
+@keyframes m3-sparkle {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.5) rotate(0deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -46px) scale(1.2) rotate(25deg); }
+}
+
+/* healing progress bar */
+.mission3-firstaid__progress {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2px solid #e0e0e0;
+}
+
+.mission3-firstaid__progress-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #607d8b;
+  margin-bottom: 5px;
+}
+
+.mission3-firstaid__progress-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #eceff1;
+  overflow: hidden;
+}
+
+.mission3-firstaid__progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7ac74f, #2e7d32);
+  transition: width 0.5s ease;
+}
+
+/* ---- RIGHT: helper card ---------------------------------------------- */
+/* top padding reserves room for the speech bubble; overflow: visible so  */
+/* the bubble above the Scout Leader is never clipped at the card top     */
 
 .mission3-firstaid__helper {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 40px 12px 12px;
   border-radius: 18px;
   background: #fffdf5;
   border: 3px solid #e0e0e0;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  min-height: 0;
+  overflow: visible;
 }
 
 .mission3-firstaid__helper-row {
@@ -612,6 +829,7 @@
   align-items: flex-end;
   justify-content: center;
   gap: 12px;
+  flex: none;
 }
 
 .mission3-firstaid__leader,
@@ -628,16 +846,8 @@
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
-.mission3-firstaid__leader img {
-  height: 110px;
-  width: auto;
-}
-
-.mission3-firstaid__kit {
-  width: 64px;
-  height: auto;
-  display: block;
-}
+.mission3-firstaid__leader img { height: 100px; width: auto; }
+.mission3-firstaid__kit { width: 60px; height: auto; display: block; }
 
 .mission3-firstaid__leader:hover,
 .mission3-firstaid__kit-btn:hover {
@@ -661,16 +871,16 @@
   border-color: #ffb300;
   background: #fff8e1;
   cursor: default;
-  animation: kit-pop 0.45s ease;
+  animation: m3-kit-pop 0.45s ease;
 }
 
-@keyframes kit-pop {
+@keyframes m3-kit-pop {
   0% { transform: scale(0.85); }
   55% { transform: scale(1.12) rotate(-2deg); }
   100% { transform: scale(1) rotate(0deg); }
 }
 
-/* speech bubble above the leader */
+/* speech bubble */
 .mission3-firstaid__bubble {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -684,7 +894,7 @@
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  animation: bubble-wiggle 2.2s ease-in-out infinite;
+  animation: m3-bubble-wiggle 2.2s ease-in-out infinite;
 }
 
 .mission3-firstaid__bubble::after {
@@ -697,17 +907,18 @@
   border-top-color: #7ac74f;
 }
 
-@keyframes bubble-wiggle {
+@keyframes m3-bubble-wiggle {
   0%, 100% { transform: translateX(-50%) translateY(0); }
   50% { transform: translateX(-50%) translateY(-3px); }
 }
 
-/* 3-step tracker pills */
+/* step pills */
 .mission3-firstaid__pills {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+  flex: none;
 }
 
 .mission3-firstaid__pill {
@@ -715,7 +926,7 @@
   border-radius: 999px;
   background: #ffffff;
   border: 2px solid #cfd8dc;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: #78909c;
   transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
@@ -733,19 +944,18 @@
   color: #2e7d32;
 }
 
-.mission3-firstaid__pill.is-done::after {
-  content: ' ✔';
-}
+.mission3-firstaid__pill.is-done::after { content: ' OK'; }
 
-/* kit tray: locked until the kit is opened */
+/* kit tray: 5 shuffled items, locked until opened */
 .mission3-firstaid__tray {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
   border-radius: 14px;
   background: #fff8e1;
   border: 3px dashed #ffb300;
+  flex: none;
 }
 
 .mission3-firstaid__tray:not(.is-revealed) {
@@ -759,10 +969,10 @@
 }
 
 .mission3-firstaid__tray.is-revealed .mission3-firstaid__item {
-  animation: tray-slide 0.4s ease backwards;
+  animation: m3-tray-slide 0.4s ease backwards;
 }
 
-@keyframes tray-slide {
+@keyframes m3-tray-slide {
   from { opacity: 0; transform: translateY(10px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
@@ -771,18 +981,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 6px;
-  border: 3px solid #e0e0e0;
-  border-radius: 14px;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
   background: #ffffff;
-  cursor: pointer;
+  cursor: grab;
+  transition: transform 0.15s ease, border-color 0.1
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mission3-firstaid__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: grab;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
 .mission3-firstaid__item img {
   width: auto;
-  max-height: 64px;
+  max-height: 44px;
   max-width: 100%;
   object-fit: contain;
 }
@@ -799,10 +1023,10 @@
 
 .mission3-firstaid__item.is-next {
   border-color: #ffb300;
-  animation: next-pulse 1.4s ease-in-out infinite;
+  animation: m3-next-pulse 1.4s ease-in-out infinite;
 }
 
-@keyframes next-pulse {
+@keyframes m3-next-pulse {
   0%, 100% { box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.25); }
   50% { box-shadow: 0 0 0 8px rgba(255, 179, 0, 0.45); }
 }
@@ -810,29 +1034,75 @@
 .mission3-firstaid__item.is-used {
   border-color: #2e7d32;
   background: #e8f5e9;
-  opacity: 0.85;
+  opacity: 0.6;
   cursor: default;
   animation: none;
 }
 
-.mission3-firstaid__item.is-used::after {
-  content: '✅';
-  font-size: 1rem;
+.mission3-firstaid__item.is-trap {
+  border-color: #dc2626;
+  background: #ffebee;
+  animation: m3-item-shake 0.4s ease;
+}
+
+@keyframes m3-item-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
 }
 
 .mission3-firstaid__item-label {
-  font-size: 0.78rem;
+  font-size: 0.68rem;
   font-weight: 600;
   text-align: center;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .mission3-firstaid__status {
   text-align: center;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   line-height: 1.35;
   min-height: 2.4em;
   margin: 0;
+  flex: none;
+}
+
+/* victory row under the two columns */
+.mission3-firstaid__victory-slot {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+}
+
+.mission3-firstaid__victory {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 3px solid #ffd54f;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  animation: m3-victory-pop 0.45s ease;
+}
+
+@keyframes m3-victory-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.mission3-firstaid__victory-title {
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #2e7d32;
+}
+
+.mission3-firstaid__victory-actions {
+  display: flex;
+  gap: 10px;
 }
 
 /* ------------------------------------------------------------------ */
