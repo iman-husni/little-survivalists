@@ -9,6 +9,9 @@
  */
 
 import { registerChapter } from '/js/game/core/registry.js';
+import * as mission1 from './missions/mission-1.js';
+import * as mission2 from './missions/mission-2.js';
+import * as mission3 from './missions/mission-3.js';
 
 registerChapter({
   id: 'chapter1',
@@ -37,10 +40,23 @@ registerChapter({
   learnLine: 'making a shopping list, choosing items in the grocery store, and paying at the checkout with a grown-up.',
 
   missions: [
-    { title: 'The Shopping List' },
-    { title: 'Basket of Good Choices' },
-    { title: 'Paying at the Checkout' },
-    // When real missions are built, each entry gains a render({onComplete})
-    // function implemented in this chapter's ./missions/ folder.
+    // All three missions are implemented (from the design reference):
+    // What's in My Backpack? / Needs or Wants? / The Little Shopper.
+    // `goal` is the kid-friendly one-liner shown on the roadmap stop.
+    {
+      title: "What's in My Backpack?",
+      goal: 'Pack the 3 things we need!',
+      render: mission1.render,
+    },
+    {
+      title: 'Needs or Wants?',
+      goal: 'Sort the smart choices!',
+      render: mission2.render,
+    },
+    {
+      title: 'The Little Shopper',
+      goal: 'Match the coins to pay!',
+      render: mission3.render,
+    },
   ],
 });
