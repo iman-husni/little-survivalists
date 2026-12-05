@@ -12,9 +12,10 @@ import { getCharacter } from '/js/game/components/characters.js';
  * @param {Object} opts
  * @param {string} opts.title
  * @param {string|null} [opts.backTo] route id for the back button
+ * @param {Object} [opts.backParams] route params forwarded with the back navigation
  * @param {boolean} [opts.showCharacter] show mini avatar chip
  */
-export function topbar({ title, backTo = null, showCharacter = true }) {
+export function topbar({ title, backTo = null, backParams = null, showCharacter = true }) {
   const state = (window.__lsGetState?.()) ?? null;
   const character = showCharacter && state ? getCharacter(state.characterId) : null;
 
@@ -24,7 +25,7 @@ export function topbar({ title, backTo = null, showCharacter = true }) {
           class: 'btn btn--secondary btn--icon',
           title: 'Go back',
           'aria-label': 'Go back',
-          onclick: () => go(backTo),
+          onclick: () => go(backTo, backParams ?? {}),
         }, '←')
       : null,
     h('span', { class: 'topbar__title' }, title),

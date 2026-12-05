@@ -51,7 +51,7 @@ registerChapter({
       title: 'The Jungle Trail Adventure',
       reward: 'Jungle Navigator Star',
       render: mission2,
-      scene: '/assets/img/hutan-rimba/hutan-trail-fork-blank.jpg',
+      scene: '/assets/img/hutan-rimba/fork1_bridge_vs_vines.jpg',
     },
     {
       title: 'Who Lives in Hutan Rimba?',

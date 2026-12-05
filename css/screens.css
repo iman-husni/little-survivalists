@@ -1090,20 +1090,26 @@
 /* only interactive targets re-enable pointer events — never the
    full-frame sub-layers, which would swallow clicks for everything
    painted below them */
-.hr-overlay > button { pointer-events: auto; }
+.hr-overlay button,
+.hr-tray { pointer-events: auto; }
 
-/* Rio's one-line speech bubble pinned to the top of the scene */
+.hr-tray button { pointer-events: auto; }
+
+/* Rio's speech banner pinned to the top of the scene. Column layout
+   so longer narrator lines and the trail progress dots stack cleanly
+   instead of overlapping. */
 .hr-speech {
   position: absolute;
   top: var(--sp-2);
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(72%, 560px);
+  max-width: min(80%, 580px);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-1) var(--sp-3);
-  border-radius: var(--r-pill);
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: var(--r-xl);
   background: rgba(255, 253, 247, 0.94);
   border: 3px solid var(--c-card);
   box-shadow: var(--sh-card);
@@ -1117,6 +1123,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-md);
+  line-height: 1.3;
   color: var(--c-text-title);
   text-align: center;
 }
@@ -1187,37 +1194,216 @@
   background: rgba(255, 253, 247, 0.88);
 }
 
-/* big colourful bins pinned to the scene bottom */
+/* bin drop-zones pinned to the scene bottom — each sits on a crisp
+   white rounded-square card so it stands out against the riverbank */
 .hr-bin {
   top: 84%;
   animation: none;
+  transition: transform var(--t-fast) var(--ease-bounce);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(7, 59, 76, 0.12);
+  box-shadow: 0 6px 16px rgba(7, 59, 76, 0.22);
 }
 
 .hr-bin__emoji {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 88px;
-  height: 92px;
-  font-size: 48px;
-  border-radius: 44% 56% 52% 48% / 58% 42% 60% 40%;
-  background: radial-gradient(circle at 32% 22%, #fffef8, var(--c-card) 80%);
-  border: 4px solid rgba(255, 253, 247, 0.95);
-  box-shadow:
-    0 6px 14px rgba(7, 59, 76, 0.35),
-    inset 0 -10px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 45%, transparent);
-  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+  width: 84px;
+  height: 84px;
+  font-size: 54px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.hr-bin__label {
+  box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 60%, transparent);
 }
 
 .hr-bin:hover .hr-bin__emoji {
-  transform: translateY(-4px) scale(1.08);
+  transform: translateY(-3px) scale(1.08);
 }
 
-.hr-bin.is-open .hr-bin__emoji {
+.hr-bin.is-open {
   box-shadow:
-    0 8px 18px rgba(7, 59, 76, 0.4),
-    0 0 0 8px color-mix(in srgb, var(--bin-color, var(--c-green)) 45%, transparent),
-    inset 0 -10px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 45%, transparent);
+    0 8px 18px rgba(7, 59, 76, 0.28),
+    0 0 0 5px var(--c-yellow);
+}
+
+.hr-bin.is-open .hr-bin__label {
+  outline: 4px solid var(--c-yellow);
+  outline-offset: 2px;
+}
+
+/* bins highlight while a drag hovers; flash when fed */
+.hr-bin.is-hover { transform: translate(-50%, -50%) scale(1.12); }
+
+.hr-bin.is-fed {
+  transform: translate(-50%, -50%) scale(1.16);
+  animation: bin-flash 700ms var(--ease-bounce);
+}
+
+@keyframes bin-flash {
+  0%   { filter: brightness(1); }
+  40%  { filter: brightness(1.45) drop-shadow(0 0 14px var(--bin-color, var(--c-green))); }
+  100% { filter: brightness(1); }
+}
+
+/* transparent litter emojis sitting right on the forest floor —
+   no white bubble, just a soft drop shadow; draggable */
+.hr-litter {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: grab;
+  padding: var(--sp-2);
+  touch-action: none;
+}
+
+.hr-litter__icon {
+  font-size: 56px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+  transition: transform var(--t-fast) var(--ease-bounce);
+}
+
+.hr-litter:hover .hr-litter__icon { transform: scale(1.12); }
+.hr-litter:active .hr-litter__icon { transform: scale(0.94); }
+
+.hr-litter.is-picked .hr-litter__icon {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)) drop-shadow(0 0 10px var(--c-yellow));
+  transform: scale(1.18);
+}
+
+/* pointer drag mechanics shared by litter + tray food */
+.hr-draggable { touch-action: none; }
+
+.hr-draggable.is-dragging {
+  opacity: 0.25;
+  animation: none;
+}
+
+/* floating clone that follows the pointer during a drag */
+.hr-ghost {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.4));
+  transform: scale(1.18) rotate(-3deg);
+}
+
+.hr-ghost .hr-litter__icon,
+.hr-ghost .hr-food__icon { animation: none; }
+
+/* clickable left/right path zones directly on the fork image */
+.hr-zone {
+  position: absolute;
+  top: 34%;
+  width: 30%;
+  height: 56%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--r-xl);
+  transition: background-color var(--t-fast) ease, box-shadow var(--t-fast) ease;
+}
+
+.hr-zone--left  { left: 4%; }
+.hr-zone--right { right: 4%; }
+
+.hr-zone:hover {
+  background-color: rgba(255, 244, 179, 0.22);
+  box-shadow: inset 0 0 0 5px rgba(255, 244, 179, 0.5);
+}
+
+.hr-zone:focus-visible {
+  outline: 4px solid var(--c-yellow);
+  outline-offset: 2px;
+}
+
+/* Left/Right choice buttons flank the lower scene */
+.hr-dir--left  { left: 22%; top: 90%; }
+.hr-dir--right { left: 78%; top: 90%; }
+
+/* the wildlife food tray along the scene's bottom edge */
+.hr-tray {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-xl);
+  background: rgba(255, 253, 247, 0.92);
+  border: 3px solid var(--c-card);
+  box-shadow: var(--sh-card);
+  z-index: 5;
+}
+
+.hr-tray__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--c-text-title);
+}
+
+.hr-tray .hr-food {
+  position: static;
+  transform: none;
+  padding: var(--sp-1);
+  animation: none;
+}
+
+/* animal sprite drop-targets: transparent PNGs on the clearing */
+.hr-animal--sprite {
+  transition: transform var(--t-fast) var(--ease-bounce), filter var(--t-fast) ease;
+}
+
+/* animal sprite drop-targets: transparent PNGs on the clearing.
+   Prominently sized (~40% larger) so they're easy to tap and drop
+   food onto, while sitting above the bottom food tray. */
+.hr-animal__sprite {
+  display: block;
+  width: clamp(155px, 34%, 270px);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.hr-animal--sprite .hr-animal__name,
+.hr-animal--sprite .hr-animal__badge {
+  padding: 1px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 247, 0.88);
+}
+
+.hr-animal--sprite:hover { transform: translate(-50%, -50%) scale(1.05); }
+
+.hr-animal--sprite.is-hover {
+  transform: translate(-50%, -50%) scale(1.1);
+  filter: drop-shadow(0 0 12px var(--c-yellow)) brightness(1.08);
+}
+
+.hr-animal--sprite.is-fed .hr-animal__sprite {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)) drop-shadow(0 0 16px var(--c-green-soft));
+  animation: sprite-bounce 620ms var(--ease-bounce);
+}
+
+@keyframes sprite-bounce {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-12px) scale(1.08); }
+  65%  { transform: translateY(2px) scale(0.97); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 /* the wooden trail sign emoji carrying the junction clue */
@@ -1233,11 +1419,9 @@
   pointer-events: none;
 }
 
+/* trail progress dots render inside the speech banner, stacked below
+   the narrator line (the banner is a flex column) */
 .hr-trail-dots {
-  position: absolute;
-  top: calc(var(--sp-2) + 44px);
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   gap: var(--sp-2);
   pointer-events: none;
@@ -1254,7 +1438,8 @@
 .hr-trail-dots span.is-done { background: var(--c-green); }
 .hr-trail-dots span.is-current { background: var(--c-yellow); }
 
-/* big animals in the waterfall clearing */
+/* big animals in the waterfall clearing (legacy emoji styling kept
+   for any non-sprite usage; sprites use .hr-animal--sprite above) */
 .hr-animal__emoji {
   display: flex;
   align-items: center;
@@ -1269,14 +1454,6 @@
     0 6px 16px rgba(7, 59, 76, 0.4),
     inset 0 -12px 0 var(--c-c3-soft);
   transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
-}
-
-.hr-animal:hover .hr-animal__emoji {
-  transform: translateY(-4px) scale(1.08) rotate(-2deg);
-  box-shadow:
-    0 10px 22px rgba(7, 59, 76, 0.42),
-    0 0 0 7px rgba(255, 244, 179, 0.65),
-    inset 0 -12px 0 var(--c-c3-soft);
 }
 
 .hr-animal__name {
@@ -1415,7 +1592,7 @@
 
 /* wrong-tap wiggle */
 .hr-item.is-wrong, .hr-food.is-wrong, .hr-dir.is-wrong,
-.hr-bin.is-wrong, .hr-animal.is-wrong, .hr-group.is-wrong {
+.hr-bin.is-wrong, .hr-animal.is-wrong, .hr-group.is-wrong, .hr-litter.is-wrong {
   animation: wrong-wiggle 640ms ease-in-out;
 }
 

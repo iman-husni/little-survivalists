@@ -59,6 +59,7 @@ export function renderMission({ chapterId, missionIndex } = {}) {
     topbar({
       title: `${ch.title} · Mission ${index + 1}/${missionCount}`,
       backTo: 'chapter-intro',
+      backParams: { chapterId: ch.id },
     }),
 
     h('header', { class: 'mission-shell__head' },
