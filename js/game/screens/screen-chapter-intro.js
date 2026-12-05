@@ -69,10 +69,22 @@ export function renderChapterIntro({ chapterId } = {}) {
             class: 'btn btn--primary btn--big',
             onclick: () => go('mission', { chapterId, missionIndex: nextMission }),
           }, `Let's go! ▶`)
-        : h('button', {
-            class: 'btn btn--primary btn--big',
-            onclick: () => go('chapter-complete', { chapterId }),
-          }, 'See your medal 🏅')
+        : h('div', { class: 'chapter-intro__replay' },
+            h('button', {
+              class: 'btn btn--primary btn--big',
+              onclick: () => go('chapter-complete', { chapterId }),
+            }, 'See your medal 🏅'),
+            // all missions earned: free replay, one tap per mission
+            h('div', { class: 'chapter-intro__replay-list', 'aria-label': 'Replay missions' },
+              h('p', { class: 'chapter-intro__replay-note' }, 'Play any mission again! 🔁'),
+              ch.missions.map((m, i) =>
+                h('button', {
+                  class: 'btn btn--secondary chapter-intro__replay-btn',
+                  onclick: () => go('mission', { chapterId, missionIndex: i }),
+                }, `${m.title} ${progress?.missions[i] ? '⭐' : ''}`)
+              )
+            )
+          )
     )
   );
 }

@@ -430,6 +430,890 @@
   color: var(--c-text-title);
 }
 
+/* ============ Hutan Rimba missions (chapter 3) ============
+   Shared building blocks for the three real missions. They follow the
+   same "soft pebble" language as .mission-path: plump organic shapes,
+   cream fills, thick white borders and poppy bounce shadows — the
+   game's 2.5D look. No rectangular flat cards. */
+
+.hm3__phase-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.hm3__feedback-slot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Stage 1 of the clean-up mission: a "forest floor" band with litter
+   pebbles scattered at varied rotations, like objects lying on the
+   ground plane of the isometric stage. */
+.hm3__ground {
+  width: 100%;
+  max-width: 720px;
+  padding: var(--sp-3);
+  border-radius: 48% 52% 55% 45% / 26px 34px 30px 28px;
+  background: radial-gradient(ellipse at 50% 35%, #fffef8, var(--c-card) 75%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow: var(--sh-card);
+}
+
+.hm3__ground-text {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  color: var(--c-ink-soft);
+  margin-bottom: var(--sp-2);
+}
+
+.hm3__scatter {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+
+.hm3__litter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+  animation: pebble-bob 3s ease-in-out infinite;
+}
+
+.hm3__litter:nth-child(odd)  { rotate: -4deg; }
+.hm3__litter:nth-child(3n)   { animation-delay: -1s; }
+.hm3__litter:nth-child(3n+1) { animation-delay: -2s; }
+
+.hm3__litter-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  font-size: 40px;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow: 0 6px 14px rgba(7, 59, 76, 0.25);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__litter:hover .hm3__litter-icon {
+  transform: translateY(-4px) scale(1.07) rotate(-3deg);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px rgba(255, 244, 179, 0.55);
+}
+
+.hm3__litter:active .hm3__litter-icon {
+  transform: translateY(1px) scale(0.95);
+}
+
+.hm3__litter-label,
+.hm3__food-label,
+.hm3__item-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Stage 2 clean-up: collected items + the three bins. */
+.hm3__items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.hm3__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  font-size: 34px;
+  border-radius: 48% 52% 46% 54%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow: var(--sh-soft);
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__item:hover {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow:
+    0 8px 16px rgba(7, 59, 76, 0.28),
+    0 0 0 6px rgba(255, 244, 179, 0.55);
+}
+
+.hm3__item.is-picked {
+  outline: 4px solid var(--c-yellow);
+  outline-offset: 3px;
+  transform: scale(1.1);
+}
+
+.hm3__bins {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.hm3__bin {
+  flex: 0 1 170px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.hm3__bin-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 96px;
+  font-size: 48px;
+  border-radius: 44% 56% 52% 48% / 58% 42% 60% 40%; /* top-heavy: an open bin */
+  background: radial-gradient(circle at 32% 22%, #fffef8, var(--c-card) 80%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.25),
+    inset 0 -8px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 35%, transparent);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__bin:hover .hm3__bin-emoji {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px color-mix(in srgb, var(--bin-color, var(--c-green)) 35%, transparent),
+    inset 0 -8px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 35%, transparent);
+}
+
+.hm3__bin-label,
+.hm3__dir-label,
+.hm3__group-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.hm3__collect-satchel { font-size: 56px; }
+
+/* Direction pebbles (trail mission) — same organic pebbles, colour
+   coded per direction and laid out like a compass rose. */
+.hm3__dirs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+  width: 100%;
+}
+
+.hm3__dir {
+  flex: 0 1 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+  animation: pebble-bob 3s ease-in-out infinite;
+}
+
+.hm3__dir:nth-child(2) { animation-delay: -1s; }
+.hm3__dir:nth-child(3) { animation-delay: -2s; }
+.hm3__dir:nth-child(4) { animation-delay: -0.5s; }
+
+.hm3__dir-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  font-size: 44px;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.25),
+    0 0 0 0 color-mix(in srgb, var(--dir-color, var(--c-green)) 60%, transparent);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__dir:hover .hm3__dir-icon {
+  transform: translateY(-4px) scale(1.07);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px color-mix(in srgb, var(--dir-color, var(--c-green)) 35%, transparent);
+}
+
+.hm3__dir:active .hm3__dir-icon {
+  transform: translateY(1px) scale(0.95);
+}
+
+.hm3__dir.is-picked .hm3__dir-icon {
+  outline: 4px solid var(--c-yellow);
+  outline-offset: 3px;
+}
+
+.hm3__junction-sign {
+  font-size: 54px;
+  filter: drop-shadow(0 3px 4px rgba(7, 59, 76, 0.25));
+  animation: pebble-bob 3s ease-in-out infinite;
+}
+
+.hm3__landmarks {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--c-ink-soft);
+  font-weight: 700;
+}
+
+.hm3__trail-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.hm3__trail-dots span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50% 46% 54% 50%;
+  background: var(--c-card);
+  border: 3px solid rgba(255, 253, 247, 0.95);
+  box-shadow: var(--sh-soft);
+}
+
+.hm3__trail-dots span.is-done { background: var(--c-green); }
+.hm3__trail-dots span.is-current { background: var(--c-yellow); }
+
+/* Wildlife mission: basket, food pebbles and animal "clearing" pebbles. */
+.hm3__basket { font-size: 52px; }
+
+.hm3__foods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+.hm3__food {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.hm3__food-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  font-size: 40px;
+  border-radius: 48% 52% 44% 56%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow: 0 6px 14px rgba(7, 59, 76, 0.25);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__food:hover .hm3__food-icon {
+  transform: translateY(-4px) scale(1.07) rotate(3deg);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px rgba(255, 244, 179, 0.55);
+}
+
+.hm3__food.is-picked .hm3__food-icon,
+.hm3__animal.is-picked .hm3__animal-emoji,
+.hm3__animal--sorted .hm3__animal-emoji {
+  outline: 4px solid var(--c-yellow);
+  outline-offset: 3px;
+}
+
+.hm3__animals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.hm3__animal {
+  flex: 0 1 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+  animation: pebble-bob 3.4s ease-in-out infinite;
+}
+
+.hm3__animal:nth-child(2) { animation-delay: -1.2s; }
+.hm3__animal:nth-child(3) { animation-delay: -2.1s; }
+
+.hm3__animal-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  font-size: 54px;
+  border-radius: 42% 58% 55% 45%;
+  background: radial-gradient(circle at 34% 24%, #fffef8, var(--c-card) 80%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.25),
+    inset 0 -10px 0 var(--c-c3-soft);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__animal:hover .hm3__animal-emoji {
+  transform: translateY(-4px) scale(1.07) rotate(-2deg);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px rgba(255, 244, 179, 0.55),
+    inset 0 -10px 0 var(--c-c3-soft);
+}
+
+.hm3__animal.is-fed .hm3__animal-emoji {
+  box-shadow:
+    0 6px 14px rgba(7, 49, 30, 0.3),
+    0 0 0 7px var(--c-green-soft),
+    inset 0 -10px 0 var(--c-c3-soft);
+}
+
+.hm3__animal-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.hm3__animal-food {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-ink-soft);
+}
+
+.hm3__animal--sorted { cursor: default; }
+
+/* Diet-group pebbles. */
+.hm3__groups-hint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 620px;
+  text-align: left;
+}
+
+.hm3__group-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grp-color, var(--c-green)) 12%, var(--c-card));
+  border: 3px solid color-mix(in srgb, var(--grp-color, var(--c-green)) 45%, transparent);
+  box-shadow: var(--sh-soft);
+}
+
+.hm3__group-hint-icon { font-size: 26px; }
+
+.hm3__groups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.hm3__group {
+  flex: 0 1 170px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.hm3__group-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86px;
+  height: 86px;
+  font-size: 44px;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.25),
+    inset 0 -8px 0 color-mix(in srgb, var(--grp-color, var(--c-green)) 35%, transparent);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hm3__group:hover .hm3__group-icon {
+  transform: translateY(-4px) scale(1.07);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.3),
+    0 0 0 7px color-mix(in srgb, var(--grp-color, var(--c-green)) 35%, transparent),
+    inset 0 -8px 0 color-mix(in srgb, var(--grp-color, var(--c-green)) 35%, transparent);
+}
+
+/* ============ Hutan Rimba in-scene mission overlays ============
+   Mission gameplay happens directly on the 2.5D scene artwork:
+   .stage__frame becomes the play field and .hr-overlay (absolute,
+   full-size) holds big tappable pebbles positioned by % coordinates.
+   Same pebble language as .mission-path: organic blob shapes, cream
+   radial fills, thick white borders, bounce shadows. */
+
+.hr-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* only interactive targets re-enable pointer events — never the
+   full-frame sub-layers, which would swallow clicks for everything
+   painted below them */
+.hr-overlay > button { pointer-events: auto; }
+
+/* Rio's one-line speech bubble pinned to the top of the scene */
+.hr-speech {
+  position: absolute;
+  top: var(--sp-2);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(72%, 560px);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 247, 0.94);
+  border: 3px solid var(--c-card);
+  box-shadow: var(--sh-card);
+  pointer-events: none;
+}
+
+.hr-speech__mascot { font-size: 30px; line-height: 1; }
+
+.hr-speech__text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
+  text-align: center;
+}
+
+/* generic in-scene tap target: large organic pebble */
+.hr-item, .hr-food, .hr-dir, .hr-bin, .hr-animal, .hr-group {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--sp-1);
+  animation: pebble-bob 3s ease-in-out infinite;
+}
+
+/* big high-contrast icons — easy for little hands */
+.hr-item__icon, .hr-food__icon, .hr-dir__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  font-size: 44px;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow: 0 6px 14px rgba(7, 59, 76, 0.35);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hr-item:hover .hr-item__icon,
+.hr-food:hover .hr-food__icon,
+.hr-dir:hover .hr-dir__icon {
+  transform: translateY(-4px) scale(1.1);
+  box-shadow:
+    0 10px 20px rgba(7, 59, 76, 0.4),
+    0 0 0 7px rgba(255, 244, 179, 0.65);
+}
+
+.hr-item:active .hr-item__icon,
+.hr-food:active .hr-food__icon,
+.hr-dir:active .hr-dir__icon {
+  transform: translateY(1px) scale(0.96);
+}
+
+.hr-item.is-picked .hr-item__icon,
+.hr-food.is-picked .hr-food__icon {
+  outline: 5px solid var(--c-yellow);
+  outline-offset: 3px;
+  transform: scale(1.12);
+}
+
+/* direction pebbles with a readable label */
+.hr-dir__label,
+.hr-bin__label,
+.hr-group__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.75);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 247, 0.88);
+}
+
+/* big colourful bins pinned to the scene bottom */
+.hr-bin {
+  top: 84%;
+  animation: none;
+}
+
+.hr-bin__emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 92px;
+  font-size: 48px;
+  border-radius: 44% 56% 52% 48% / 58% 42% 60% 40%;
+  background: radial-gradient(circle at 32% 22%, #fffef8, var(--c-card) 80%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.35),
+    inset 0 -10px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 45%, transparent);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hr-bin:hover .hr-bin__emoji {
+  transform: translateY(-4px) scale(1.08);
+}
+
+.hr-bin.is-open .hr-bin__emoji {
+  box-shadow:
+    0 8px 18px rgba(7, 59, 76, 0.4),
+    0 0 0 8px color-mix(in srgb, var(--bin-color, var(--c-green)) 45%, transparent),
+    inset 0 -10px 0 color-mix(in srgb, var(--bin-color, var(--c-green)) 45%, transparent);
+}
+
+/* the wooden trail sign emoji carrying the junction clue */
+.hr-sign {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  font-size: 64px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(7, 59, 76, 0.35));
+  animation: pebble-bob 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.hr-trail-dots {
+  position: absolute;
+  top: calc(var(--sp-2) + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--sp-2);
+  pointer-events: none;
+}
+
+.hr-trail-dots span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50% 46% 54% 50%;
+  background: rgba(255, 253, 247, 0.95);
+  box-shadow: var(--sh-soft);
+}
+
+.hr-trail-dots span.is-done { background: var(--c-green); }
+.hr-trail-dots span.is-current { background: var(--c-yellow); }
+
+/* big animals in the waterfall clearing */
+.hr-animal__emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  font-size: 62px;
+  border-radius: 42% 58% 55% 45%;
+  background: radial-gradient(circle at 34% 24%, #fffef8, var(--c-card) 80%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 16px rgba(7, 59, 76, 0.4),
+    inset 0 -12px 0 var(--c-c3-soft);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hr-animal:hover .hr-animal__emoji {
+  transform: translateY(-4px) scale(1.08) rotate(-2deg);
+  box-shadow:
+    0 10px 22px rgba(7, 59, 76, 0.42),
+    0 0 0 7px rgba(255, 244, 179, 0.65),
+    inset 0 -12px 0 var(--c-c3-soft);
+}
+
+.hr-animal__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--c-text-title);
+  text-align: center;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 247, 0.88);
+}
+
+.hr-animal__badge {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-ink);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 247, 0.88);
+}
+
+.hr-animal.is-fed .hr-animal__emoji {
+  box-shadow:
+    0 6px 16px rgba(7, 49, 30, 0.4),
+    0 0 0 8px var(--c-green-soft),
+    inset 0 -12px 0 var(--c-c3-soft);
+}
+
+.hr-animal.is-picked .hr-animal__emoji {
+  outline: 5px solid var(--c-yellow);
+  outline-offset: 3px;
+}
+
+.hr-animal.is-sorted .hr-animal__badge {
+  background: var(--c-green-soft);
+}
+
+/* food icons + diet-group pebbles live in sub-layers; the layers
+   themselves never take pointer events, only their buttons do */
+.hr-layer { position: absolute; inset: 0; pointer-events: none; }
+.hr-layer > button { pointer-events: auto; }
+.hr-layer--food { z-index: 4; }
+
+.hr-group {
+  top: 88%;
+  animation: none;
+}
+
+.hr-group__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  font-size: 44px;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 32% 26%, #fffef8, var(--c-card) 78%);
+  border: 4px solid rgba(255, 253, 247, 0.95);
+  box-shadow:
+    0 6px 14px rgba(7, 59, 76, 0.35),
+    inset 0 -8px 0 color-mix(in srgb, var(--grp-color, var(--c-green)) 40%, transparent);
+  transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease;
+}
+
+.hr-group:hover .hr-group__icon {
+  transform: translateY(-4px) scale(1.08);
+}
+
+.hr-group.is-open .hr-group__icon {
+  box-shadow:
+    0 8px 18px rgba(7, 59, 76, 0.4),
+    0 0 0 8px color-mix(in srgb, var(--grp-color, var(--c-green)) 40%, transparent),
+    inset 0 -8px 0 color-mix(in srgb, var(--grp-color, var(--c-green)) 40%, transparent);
+}
+
+/* friendly animal info card, centred over the scene */
+.hr-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  width: min(86%, 380px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  border-radius: var(--r-xl);
+  background: var(--c-card);
+  border: 4px solid var(--c-c3);
+  box-shadow: var(--sh-pop);
+  animation: feedback-pop 380ms var(--ease-bounce) both;
+  pointer-events: auto;
+}
+
+.hr-card__emoji { font-size: 56px; line-height: 1; }
+.hr-card__name { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); color: var(--c-text-title); }
+.hr-card__diet { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md); color: var(--c-c3); }
+.hr-card__food { margin: 0; font-size: var(--fs-sm); color: var(--c-text-body); }
+
+/* 1-sentence correct-sort pop, floats briefly over the scene */
+.hr-pop {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 84%;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-xl);
+  background: rgba(255, 253, 247, 0.96);
+  border: 4px solid var(--c-green);
+  box-shadow: var(--sh-pop);
+  animation: feedback-pop 380ms var(--ease-bounce) both;
+  pointer-events: none;
+}
+
+.hr-pop__emoji { font-size: 34px; line-height: 1; }
+.hr-pop__text { margin: 0; font-family: var(--font-display); font-weight: 700; color: var(--c-text-title); }
+
+/* scene motion: gentle zoom pulse on landmark change */
+.stage__frame.is-moving {
+  animation: scene-move 900ms var(--ease-bounce);
+}
+
+@keyframes scene-move {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* wrong-tap wiggle */
+.hr-item.is-wrong, .hr-food.is-wrong, .hr-dir.is-wrong,
+.hr-bin.is-wrong, .hr-animal.is-wrong, .hr-group.is-wrong {
+  animation: wrong-wiggle 640ms ease-in-out;
+}
+
+@keyframes wrong-wiggle {
+  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+  25% { transform: translate(-52%, -50%) rotate(-4deg); }
+  75% { transform: translate(-48%, -50%) rotate(4deg); }
+}
+
+/* mission completion card rendered below the scene */
+.hr-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+}
+
+.hr-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--c-card);
+  border: 4px solid var(--c-c3);
+  box-shadow: var(--sh-pop);
+  animation: feedback-pop 380ms var(--ease-bounce) both;
+  text-align: center;
+  max-width: 520px;
+}
+
+.hr-done__star { font-size: 64px; line-height: 1; }
+.hr-done__title { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--c-text-title); }
+.hr-done__text { margin: 0; font-size: var(--fs-md); color: var(--c-text-body); }
+
+/* ============ Chapter replay & "Play again" ============ */
+
+.btn--play-again {
+  background: var(--c-card);
+  color: var(--c-text-title);
+  border: 3px solid var(--c-c3);
+}
+
+.chapter-intro__replay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+}
+
+.chapter-intro__replay-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 420px;
+}
+
+.chapter-intro__replay-note {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--c-text-title);
+}
+
+.chapter-intro__replay-btn { width: 100%; }
+
 /* ============ Rumah Kita map introduction ============ */
 .screen--map-intro {
   padding: var(--sp-3);
@@ -446,6 +1330,14 @@
   --mascot-size: 128px;
   --mascot-bg: var(--c-yellow);
   --mascot-border: var(--c-c4);
+}
+
+.completion-badge-name {
+  margin: 0;
+  max-width: 56ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
 }
 
 .completion-stats {
