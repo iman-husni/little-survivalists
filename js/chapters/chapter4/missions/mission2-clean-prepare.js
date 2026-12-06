@@ -10,8 +10,9 @@
  *                     dry; the hands picture changes after each step.
  *   3. Wash veggies — drag (or tap) cucumber, tomato and lettuce to the
  *                     basin; each gets a sparkle-clean animation.
- *   4. Chop board   — tap the clean veggies + egg onto the chopping
- *                     board, one by one, with a grown-up watching.
+ *   4. Chop board   — drag each ingredient onto the big board, tap the
+ *                     board to chop with the grown-up, and the chopped
+ *                     pieces hop onto the plate before the next one.
  *   5. Success      — star + Retry Mission / Continue (onComplete).
  *
  * Same shell as the other chapter missions: inline styles over shared
@@ -361,9 +362,15 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
   /* ---------------- 3. wash vegetables ---------------- */
 
   function washVeggiesScreen() {
+    /* Big veggies on top, a big water basin below. Drag one over the basin
+       (a large ghost follows the finger, the basin puffs up) and drop it in,
+       or simply tap a veggie and it hops into the basin by itself. Either
+       way: droplets splash, a sparkly washed copy lands in the basin. */
+
     const washed = new Set();
 
     const basin = h('div', {
+      class: 'wash-basin',
       style: styles.basin,
       role: 'region',
       'aria-label': 'Washing basin — drag vegetables here',
@@ -374,6 +381,22 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
 
     const tray = basin.querySelector('[aria-label="Washed vegetables"]');
 
+    /* splash droplets burst out of the basin on every wash */
+    function spawnSplash(container) {
+      for (let k = 0; k < 8; k++) {
+        const drop = h('span', {
+          class: 'splash-drop',
+          'aria-hidden': 'true',
+        }, '💦');
+        // spread the droplets across the basin, staggered in time
+        drop.style.left = `${8 + (84 * (k + 0.5)) / 8}%`;
+        drop.style.top = `${34 + ((k * 37) % 30)}%`;
+        drop.style.animationDelay = `${(k % 3) * 70}ms`;
+        container.append(drop);
+        setTimeout(() => drop.remove(), 1100);
+      }
+    }
+
     function wash(veggie, pebble) {
       if (washed.has(veggie.label)) return;
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
@@ -383,14 +406,19 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
       pebble.style.opacity = '0.35';
       pebble.setAttribute('aria-label', `${veggie.label} — washed and sparkling!`);
 
+      // splash + the basin celebrates
+      spawnSplash(basin);
+      basin.classList.add('is-washing');
+      setTimeout(() => basin.classList.remove('is-washing'), 600);
+
       // a washed copy appears in the basin, twinkling
       tray.append(
         h('span', { style: styles.washedVeggie, role: 'img', 'aria-label': `${veggie.label} washed` },
           h('span', {
             style: {
               ...styles.vegImg,
-              width: 'clamp(76px, 11vw, 104px)',
-              height: 'clamp(76px, 11vw, 104px)',
+              width: 'clamp(84px, 12vw, 118px)',
+              height: 'clamp(84px, 12vw, 118px)',
               backgroundImage: `url("${veggie.img}")`,
             },
             'aria-hidden': 'true',
@@ -408,12 +436,95 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
       }
     }
 
+    /* ---- pointer drag: a large ghost veggie follows the finger ---- */
+
+    const dragGhost = h('div', {
+      class: 'veggie-drag-ghost',
+      'aria-hidden': 'true',
+    });
+
+    let suppressTapUntil = 0; // brief no-tap window right after a drag
+
+    function isOverBasin(x, y) {
+      const r = basin.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    function endDrag() {
+      dragGhost.style.display = 'none';
+      dragGhost.style.backgroundImage = 'none';
+      basin.classList.remove('is-drop-hover');
+      vegPebbles.forEach((p) => p.classList.remove('is-dragging'));
+    }
+
+    function startDrag(e, pebble, veggie) {
+      if (washed.has(veggie.label)) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let moved = false;
+
+      dragGhost.style.backgroundImage = `url("${veggie.img}")`;
+      dragGhost.style.display = 'block';
+      dragGhost.style.left = `${e.clientX}px`;
+      dragGhost.style.top = `${e.clientY}px`;
+      if (!document.body.contains(dragGhost)) document.body.append(dragGhost);
+
+      pebble.classList.add('is-dragging');
+      pebble.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) moved = true;
+        dragGhost.style.left = `${ev.clientX}px`;
+        dragGhost.style.top = `${ev.clientY}px`;
+        basin.classList.toggle('is-drop-hover', isOverBasin(ev.clientX, ev.clientY));
+      };
+
+      const onUp = (ev) => {
+        pebble.removeEventListener('pointermove', onMove);
+        pebble.removeEventListener('pointerup', onUp);
+        pebble.removeEventListener('pointercancel', onCancel);
+        endDrag();
+        if (moved) {
+          // a real drag: drop over the basin washes the veggie
+          suppressTapUntil = performance.now() + 400;
+          if (isOverBasin(ev.clientX, ev.clientY)) {
+            wash(veggie, pebble);
+          }
+        }
+      };
+
+      const onCancel = () => {
+        pebble.removeEventListener('pointermove', onMove);
+        pebble.removeEventListener('pointerup', onUp);
+        pebble.removeEventListener('pointercancel', onCancel);
+        endDrag();
+      };
+
+      pebble.addEventListener('pointermove', onMove);
+      pebble.addEventListener('pointerup', onUp);
+      pebble.addEventListener('pointercancel', onCancel);
+    }
+
+    /* ---- tap fallback: the veggie hops into the basin by itself ---- */
+
+    function tapWash(veggie, pebble) {
+      if (washed.has(veggie.label)) return;
+      if (performance.now() < suppressTapUntil) return; // just finished a drag
+
+      // the pebble jumps up, shrinks and fades — then the basin takes over
+      pebble.classList.add('is-hopping');
+      setTimeout(() => {
+        wash(veggie, pebble);
+        pebble.classList.remove('is-hopping');
+        pebble.style.opacity = '0.35';
+      }, 480);
+    }
+
     const vegPebbles = VEGGIES.map((v) => {
       const pebble = h('button', {
-        class: 'mission-path',
+        class: 'mission-path veggie-pebble',
         'aria-label': `${v.label} — needs washing`,
-        draggable: 'true',
-        onclick: () => wash(v, pebble),
+        onclick: () => tapWash(v, pebble),
       },
         h('span', { class: 'mission-path__pebble', 'aria-hidden': 'true' },
           h('span', {
@@ -423,28 +534,15 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
         ),
         h('p', { class: 'mission-path__label' }, v.label)
       );
-      pebble.addEventListener('dragstart', (e) => {
-        e.dataTransfer.setData('text/plain', v.label);
-        e.dataTransfer.effectAllowed = 'copy';
+      pebble.addEventListener('pointerdown', (e) => {
+        if (washed.has(v.label)) return;
+        startDrag(e, pebble, v);
+      });
+      // keyboard: Enter/Space washes like a tap
+      pebble.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tapWash(v, pebble); }
       });
       return pebble;
-    });
-
-    basin.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-      basin.style.transform = 'scale(1.05)';
-    });
-    basin.addEventListener('dragleave', () => {
-      basin.style.transform = 'scale(1)';
-    });
-    basin.addEventListener('drop', (e) => {
-      e.preventDefault();
-      basin.style.transform = 'scale(1)';
-      const label = e.dataTransfer.getData('text/plain');
-      const veggie = VEGGIES.find((v) => v.label === label);
-      const pebble = vegPebbles.find((p) => p.getAttribute('aria-label')?.startsWith(label));
-      if (veggie && pebble) wash(veggie, pebble);
     });
 
     return panel(
@@ -461,55 +559,248 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
   /* ---------------- 4. chopping board ---------------- */
 
   function chopBoardScreen() {
-    const placed = new Set();
+    /* Two-column layout: ingredients on the left, the big board on the
+       right. Drag (or tap) one ingredient onto the board — it lands whole
+       and waits. Then tap the board (the grown-up helps) to chop it: the
+       pieces wiggle with a chop-shake and hop over to the plate below.
+       Only after an ingredient is plated can the next one be dragged. */
 
-    // the chopping board illustration: the whole-item layer sits on the
-    // board; when the child taps, the chopped image swaps in
-    const board = h('div', {
-      style: styles.board,
+    const placed = new Set();  // labels already plated (chopped + on plate)
+    let chopping = false;      // true while a chop animation is playing
+    let waitingPebble = null;  // pebble of the ingredient waiting on the board
+    let suppressClickUntil = 0; // brief no-click window right after a drag
+    let dragMoved = false;     // did the current drag move at all?
+
+    // --- right: the big board with a plate below it ---
+    const boardTray = h('div', {
+      style: styles.boardTray,
+      'aria-label': 'The ingredient waiting on the board',
       role: 'region',
-      'aria-label': 'Chopping board — tap items to place them',
+    });
+
+    const chopHint = h('p', {
+      style: styles.chopHint,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': 'Tap the board to chop with the grown-up',
+    }, '🔪 Tap the board to chop!');
+
+    const board = h('div', {
+      class: 'chop-board',
+      style: styles.board,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': 'Big chopping board — drag an ingredient here, then tap to chop',
     },
       h('span', { style: styles.boardGrownup, role: 'img', 'aria-label': 'Grown-up watching' }, '🧑‍🍳'),
-      h('div', { style: styles.boardTray, 'aria-label': 'Prepared ingredients on the board' })
+      boardTray,
+      chopHint,
     );
-    const boardTray = board.querySelector('[aria-label="Prepared ingredients on the board"]');
 
-    function place(item, pebble) {
-      if (placed.has(item.label)) return;
-      emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
+    // --- the plate collects the chopped pieces ---
+    const plate = h('div', {
+      style: styles.plate,
+      role: 'region',
+      'aria-label': 'Plate of chopped ingredients',
+    },
+      h('span', { style: styles.plateEmoji, 'aria-hidden': 'true' }, '🍽️'),
+      h('div', { style: styles.plateTray, 'aria-label': 'Chopped ingredients on the plate' })
+    );
+    const plateTray = plate.querySelector('[aria-label="Chopped ingredients on the plate"]');
 
-      placed.add(item.label);
-      pebble.dataset.placed = '1';
-      pebble.style.opacity = '0.35';
+    const chopBtn = () => {
+      const waiting = board.dataset.waiting;
+      if (!waiting || chopping) return;
+      chopItem(waiting);
+    };
+    board.addEventListener('pointerdown', (e) => { e.preventDefault(); chopBtn(); });
+    board.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); chopBtn(); }
+    });
+    chopHint.addEventListener('pointerdown', (e) => { e.preventDefault(); chopBtn(); });
 
-      // the whole ingredient lands on the board...
-      const boardItem = h('span', {
-        style: { ...styles.boardItem, backgroundImage: `url("${item.img}")` },
-        role: 'img',
-        'aria-label': item.label,
-      });
-      boardTray.append(boardItem);
-      toast(`${item.label} on the board! 🪵`);
-
-      // ...then the grown-up helps chop it into pieces
-      setTimeout(() => {
-        boardItem.style.backgroundImage = `url("${item.chopped}")`;
-        boardItem.setAttribute('aria-label', `${item.label} chopped`);
-        boardItem.classList.add('is-chopped');
-        toast(`Chop chop! ${item.label} sliced and ready! 🔪`);
-      }, 900);
-
-      if (placed.size >= BOARD_ITEMS.length) {
-        setTimeout(() => swap(completeScreen()), 2600);
+    function setBoardState() {
+      const remaining = BOARD_ITEMS.filter((item) => !placed.has(item.label)).length;
+      const waiting = board.dataset.waiting;
+      board.classList.toggle('is-ready', !!waiting);
+      board.classList.toggle('is-empty', !waiting);
+      chopHint.style.display = waiting ? 'block' : 'none';
+      if (!waiting && remaining === 0) {
+        chopHint.textContent = 'All chopped and plated! 🎉';
+        chopHint.style.display = 'block';
+        chopHint.onclick = null;
+        chopHint.style.cursor = 'default';
       }
     }
 
+    /* ---- drag & drop: ingredients (left) onto the board (right) ---- */
+
+    // the emoji ghost that follows the pointer while dragging
+    const dragGhost = h('div', {
+      class: 'wash-drag-ghost',
+      style: styles.chopGhost,
+      'aria-hidden': 'true',
+    });
+
+    function isOverBoard(x, y) {
+      const r = board.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    function startDrag(e, pebble, item) {
+      if (placed.has(item.label) || chopping) return;
+      dragMoved = false;
+      const startX = e.clientX;
+      const startY = e.clientY;
+
+      dragGhost.textContent = item.icon;
+      dragGhost.style.display = 'block';
+      dragGhost.style.backgroundImage = `url("${item.img}")`;
+      moveGhost(e.clientX, e.clientY);
+      if (!document.body.contains(dragGhost)) document.body.append(dragGhost);
+
+      pebble.classList.add('is-dragging');
+      pebble.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) dragMoved = true;
+        moveGhost(ev.clientX, ev.clientY);
+        board.classList.toggle('is-drop-hover', isOverBoard(ev.clientX, ev.clientY));
+      };
+
+      const onUp = (ev) => {
+        pebble.removeEventListener('pointermove', onMove);
+        pebble.removeEventListener('pointerup', onUp);
+        pebble.removeEventListener('pointercancel', onCancel);
+        dragGhost.style.display = 'none';
+        dragGhost.style.backgroundImage = 'none';
+        pebble.classList.remove('is-dragging');
+        board.classList.remove('is-drop-hover');
+        if (!dragMoved) {
+          // a plain tap: let the trailing click do the placement
+          drag = null;
+          return;
+        }
+        // a real drag ends outside the pebble: swallow the trailing click
+        suppressClickUntil = performance.now() + 400;
+        if (isOverBoard(ev.clientX, ev.clientY)) {
+          placeOnBoard(item, pebble);
+        }
+        drag = null;
+      };
+
+      const onCancel = () => {
+        pebble.removeEventListener('pointermove', onMove);
+        pebble.removeEventListener('pointerup', onUp);
+        pebble.removeEventListener('pointercancel', onCancel);
+        dragGhost.style.display = 'none';
+        dragGhost.style.backgroundImage = 'none';
+        pebble.classList.remove('is-dragging');
+        board.classList.remove('is-drop-hover');
+        drag = null;
+      };
+
+      drag = { item, pebble };
+      pebble.addEventListener('pointermove', onMove);
+      pebble.addEventListener('pointerup', onUp);
+      pebble.addEventListener('pointercancel', onCancel);
+    }
+
+    let drag = null;
+
+    function moveGhost(x, y) {
+      dragGhost.style.left = `${x}px`;
+      dragGhost.style.top = `${y}px`;
+    }
+
+    function placeOnBoard(item, pebble) {
+      if (board.dataset.waiting) {
+        toast('Chop this one first! Tap the board! 🔪');
+        return;
+      }
+
+      emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
+      board.dataset.waiting = item.label;
+      waitingPebble = pebble;
+      pebble.dataset.onBoard = '1';
+      pebble.style.opacity = '0.35';
+      pebble.setAttribute('aria-label', `${item.label} — on the board, waiting to be chopped`);
+      setBoardState();
+
+      // the whole ingredient lands on the board, ready to chop
+      boardTray.append(
+        h('span', {
+          style: { ...styles.boardItem, backgroundImage: `url("${item.img}")` },
+          role: 'img',
+          'aria-label': `${item.label} waiting to be chopped`,
+        })
+      );
+      toast(`${item.label} is on the board — tap to chop! 🪵`);
+    }
+
+    function chopItem(label) {
+      const item = BOARD_ITEMS.find((i) => i.label === label);
+      if (!item) return;
+      chopping = true;
+
+      const boardItemEl = boardTray.firstElementChild;
+
+      // chop with the grown-up: quick chop-shake + swap to chopped image
+      boardItemEl.style.backgroundImage = `url("${item.chopped}")`;
+      boardItemEl.setAttribute('aria-label', `${item.label} chopped`);
+      boardItemEl.classList.add('is-chopped');
+      emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
+      toast(`Chop chop! ${item.label} sliced and ready! 🔪`);
+
+      // after a beat, the chopped pieces hop onto the plate
+      setTimeout(() => {
+        if (!boardTray.contains(boardItemEl)) return;
+
+        plateTray.append(
+          h('span', {
+            style: { ...styles.plateItem, backgroundImage: `url("${item.chopped}")` },
+            role: 'img',
+            'aria-label': `${item.label} chopped`,
+          })
+        );
+        boardItemEl.remove();
+        delete board.dataset.waiting;
+        placed.add(item.label);
+        if (waitingPebble) {
+          waitingPebble.style.opacity = '0.35';
+          waitingPebble.setAttribute('aria-label', `${item.label} — chopped and plated! ✅`);
+          waitingPebble.disabled = true;
+          waitingPebble = null;
+        }
+        chopping = false;
+        setBoardState();
+
+        if (placed.size >= BOARD_ITEMS.length) {
+          setTimeout(() => swap(completeScreen()), 1200);
+        } else {
+          toast('Now drag the next ingredient onto the board! 🥒');
+        }
+      }, 900);
+    }
+
+    // --- left: the ingredients, drag or tap to place ---
     const itemPebbles = BOARD_ITEMS.map((item) => {
       const pebble = h('button', {
         class: 'mission-path',
-        'aria-label': `${item.label} — place on the chopping board`,
-        onclick: () => place(item, pebble),
+        'aria-label': `${item.label} — drag onto the chopping board`,
+        draggable: 'true',
+        style: styles.foodItemPebble,
+        onclick: () => {
+          if (performance.now() < suppressClickUntil) return; // just finished a drag
+          if (drag) return;
+          if (placed.has(item.label)) return;
+          if (pebble.dataset.onBoard === '1') return;
+          if (board.dataset.waiting) {
+            toast('Chop this one first! Tap the board! 🔪');
+            return;
+          }
+          placeOnBoard(item, pebble);
+        },
       },
         h('span', { class: 'mission-path__pebble', 'aria-hidden': 'true' },
           h('span', {
@@ -519,17 +810,60 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
         ),
         h('p', { class: 'mission-path__label' }, item.label)
       );
+      pebble.addEventListener('dragstart', (e) => {
+        if (placed.has(item.label) || pebble.dataset.onBoard === '1') {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.setData('text/plain', item.label);
+        e.dataTransfer.effectAllowed = 'copy';
+      });
+      pebble.addEventListener('pointerdown', (e) => {
+        if (placed.has(item.label) || pebble.dataset.onBoard === '1') return;
+        startDrag(e, pebble, item);
+      });
       return pebble;
     });
 
+    board.addEventListener('dragover', (e) => {
+      if (board.dataset.waiting) { e.preventDefault(); return; }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      board.classList.add('is-drop-hover');
+    });
+    board.addEventListener('dragleave', () => {
+      board.classList.remove('is-drop-hover');
+    });
+    board.addEventListener('drop', (e) => {
+      e.preventDefault();
+      board.classList.remove('is-drop-hover');
+      if (board.dataset.waiting) {
+        toast('Chop this one first! Tap the board! 🔪');
+        return;
+      }
+      const label = e.dataTransfer.getData('text/plain');
+      const item = BOARD_ITEMS.find((i) => i.label === label);
+      const pebble = itemPebbles.find((p) => p.getAttribute('aria-label')?.startsWith(label));
+      if (item && pebble && !placed.has(label)) placeOnBoard(item, pebble);
+    });
+
+    setBoardState();
+
     return panel(
       { mascot: '🐒' },
-      h('h2', { style: styles.storyTitle }, 'Prepare the board!'),
+      h('h2', { style: styles.storyTitle }, 'Chop, chop on the big board!'),
       h('p', { style: styles.askLine },
-        h('em', {}, 'Tap each clean ingredient onto the board — a grown-up helps us chop!')
+        h('em', {}, 'Drag an ingredient onto the board, then tap the board to chop — the pieces hop onto the plate!')
       ),
-      h('div', { class: 'mission-paths', style: styles.vegRow }, itemPebbles),
-      board,
+      h('div', { style: styles.chopRow },
+        h('div', { style: styles.chopIngredients, role: 'list', 'aria-label': 'Ingredients to chop' },
+          ...itemPebbles
+        ),
+        h('div', { style: styles.chopBoardCol },
+          board,
+          plate
+        )
+      ),
       h('p', { style: styles.toolLine },
         h('small', {}, 'Kitchen rule: chopping needs a grown-up helper — never chop alone!')
       )
@@ -817,12 +1151,16 @@ const styles = {
     flexDirection: 'column',
     alignItems: 'center',
     gap: 'var(--sp-2)',
-    width: 'min(100%, 480px)',
+    width: 'min(100%, 600px)', // Wider
+    minHeight: '220px',        // Taller
     padding: 'var(--sp-4) var(--sp-3)',
-    borderRadius: 'var(--r-lg)',
-    background: 'linear-gradient(180deg, #d4eef7, #a8dff0)',
-    border: '4px dashed var(--c-teal-deep)',
-    transition: 'transform 200ms var(--ease-bounce)',
+    borderRadius: 'var(--r-xl)',
+    background: 'linear-gradient(180deg, #d4eef7, #7ad1eb)', // Brighter water
+    border: '6px dashed var(--c-teal-deep)', // Thicker border
+    boxShadow: 'var(--sh-card)',
+    overflow: 'hidden',
+    position: 'relative',
+    transition: 'transform 200ms var(--ease-bounce), border-color 200ms ease',
   },
 
   basinWater: {
@@ -849,12 +1187,12 @@ const styles = {
 
   vegImg: {
     display: 'block',
-    width: 'clamp(110px, 18vw, 170px)',
-    height: 'clamp(110px, 18vw, 170px)',
+    width: 'clamp(140px, 22vw, 190px)', // Significantly larger
+    height: 'clamp(140px, 22vw, 190px)',
     backgroundSize: 'contain',
     backgroundRepeat: 'no-repeat',
     backgroundPosition: 'center',
-    filter: 'drop-shadow(0 4px 6px rgba(7,59,76,0.25))',
+    filter: 'drop-shadow(0 6px 10px rgba(7,59,76,0.3))', // Deeper shadow
   },
 
   washSparkle: {
@@ -867,16 +1205,44 @@ const styles = {
     pointerEvents: 'none',
   },
 
-  /* --- chopping board --- */
+  /* --- chopping board (drag → tap to chop → plate) --- */
+
+  chopRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: 'var(--sp-4)',
+    flexWrap: 'wrap',
+    width: '100%',
+  },
+
+  chopIngredients: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--sp-2)',
+    flex: '0 0 auto',
+    alignItems: 'center',
+  },
+
+  chopBoardCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 'var(--sp-2)',
+    flex: '1 1 380px',
+    maxWidth: '640px',
+  },
 
   board: {
     position: 'relative',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 'var(--sp-2)',
-    width: 'min(100%, 460px)',
-    padding: 'var(--sp-3) var(--sp-2)',
+    justifyContent: 'center',
+    gap: 'var(--sp-1)',
+    width: '100%',
+    minHeight: 'clamp(200px, 30vh, 320px)',
+    padding: 'var(--sp-4) var(--sp-3) var(--sp-2)',
     borderRadius: 'var(--r-lg)',
     backgroundImage: 'url("/assets/img/chopping_board.png")',
     backgroundSize: 'contain',
@@ -885,6 +1251,10 @@ const styles = {
     backgroundColor: '#fdf6e9',
     boxShadow: 'var(--sh-card)',
     overflow: 'hidden',
+    cursor: 'pointer',
+    touchAction: 'manipulation',
+    WebkitTapHighlightColor: 'transparent',
+    transition: 'transform 200ms var(--ease-bounce), filter 200ms ease',
   },
 
   boardGrownup: {
@@ -904,21 +1274,96 @@ const styles = {
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'flex-end',
-    minHeight: 'clamp(84px, 12vh, 120px)',
+    minHeight: 'clamp(100px, 15vh, 150px)',
+    minWidth: 'clamp(140px, 24vw, 240px)',
     paddingTop: 'clamp(8px, 1.5vh, 16px)',
     paddingBottom: 'clamp(6px, 1vh, 12px)',
   },
 
   boardItem: {
     display: 'block',
-    width: 'clamp(84px, 13vw, 126px)',
-    height: 'clamp(84px, 13vw, 126px)',
+    width: 'clamp(110px, 16vw, 156px)',
+    height: 'clamp(110px, 16vw, 156px)',
     backgroundSize: 'contain',
     backgroundRepeat: 'no-repeat',
     backgroundPosition: 'center',
     filter: 'drop-shadow(0 4px 6px rgba(7,59,76,0.35))',
     animation: 'layer-drop 320ms var(--ease-bounce) both',
     transition: 'background-image 200ms ease',
+  },
+
+  chopHint: {
+    margin: 0,
+    fontFamily: 'var(--font-display)',
+    fontWeight: 700,
+    fontSize: 'var(--fs-md)',
+    color: 'var(--c-c4)',
+    cursor: 'pointer',
+    animation: 'chop-hint-pulse 1.2s ease-in-out infinite',
+  },
+
+  /* --- plate below the board --- */
+
+  plate: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--sp-3)',
+    width: 'min(100%, 340px)',
+    padding: 'var(--sp-2) var(--sp-3)',
+    borderRadius: 'var(--r-pill)',
+    background: 'linear-gradient(180deg, #ffffff, #f1f5f9)',
+    border: '4px solid #d7dee6',
+    boxShadow: 'var(--sh-card)',
+    minHeight: 'clamp(64px, 9vh, 96px)',
+  },
+
+  plateEmoji: {
+    fontSize: 'clamp(2rem, 4vw, 3rem)',
+    lineHeight: 1,
+    filter: 'drop-shadow(0 2px 3px rgba(7,59,76,0.25))',
+  },
+
+  plateTray: {
+    display: 'flex',
+    gap: 'var(--sp-2)',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flex: 1,
+    minHeight: 'clamp(48px, 7vh, 72px)',
+  },
+
+  plateItem: {
+    display: 'block',
+    width: 'clamp(64px, 10vw, 92px)',
+    height: 'clamp(64px, 10vw, 92px)',
+    backgroundSize: 'contain',
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'center',
+    filter: 'drop-shadow(0 3px 4px rgba(7,59,76,0.2))',
+    animation: 'plate-hop 520ms var(--ease-bounce) both',
+  },
+
+  chopGhost: {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    zIndex: '9999',
+    display: 'none',
+    width: 'clamp(80px, 12vw, 120px)',
+    height: 'clamp(80px, 12vw, 120px)',
+    backgroundSize: 'contain',
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'center',
+    transform: 'translate(-50%, -50%) scale(1.1)',
+    pointerEvents: 'none',
+    filter: 'drop-shadow(0 8px 10px rgba(7,59,76,0.4))',
+    animation: 'ghost-pop 220ms var(--ease-bounce) both',
+  },
+
+  foodItemPebble: {
+    padding: '4px',
+    margin: 0,
   },
 
   /* --- completion --- */
@@ -1029,6 +1474,40 @@ if (!document.getElementById('ls-mission2clean-keyframes')) {
   100% { transform: rotate(0deg) scale(1); }
 }
 
+/* chopped pieces hop off the board onto the plate */
+@keyframes plate-hop {
+  0%   { transform: translateY(0) scale(0.7); opacity: 0; }
+  45%  { transform: translateY(-22px) scale(1.1); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* the "tap to chop" hint pulses while an ingredient waits */
+@keyframes chop-hint-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50%      { transform: scale(1.06); opacity: 1; }
+}
+
+/* board states: waiting for an ingredient, and ready to chop */
+.chop-board.is-empty {
+  filter: saturate(0.85);
+}
+.chop-board.is-ready {
+  filter: brightness(1.04);
+  transform: scale(1.01);
+}
+.chop-board.is-drop-hover {
+  filter: brightness(1.07) saturate(1.12);
+  border-color: var(--c-c4) !important;
+  transform: scale(1.03);
+}
+.chop-board.is-ready .chop-board__tray { cursor: pointer; }
+
+/* an ingredient placed on the board pebble being dragged */
+.c4-mission .mission-path.is-dragging {
+  opacity: 0.5;
+  transform: scale(0.9);
+}
+
 /* bigger pebbles so the illustrated veggies are big and easy to grab
    (overrides the short-screen rule in c4-mission-layout) */
 .c4-mission .mission-paths .mission-path .mission-path__pebble {
@@ -1037,6 +1516,75 @@ if (!document.getElementById('ls-mission2clean-keyframes')) {
 }
 .c4-mission .mission-path__icon {
   font-size: clamp(52px, 8vw, 72px);
+}
+
+/* --- wash veggies: drag ghost, tap hop, splash --- */
+
+/* A large ghost following the finger when dragging veggies */
+.veggie-drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  display: none;
+  width: clamp(140px, 22vw, 190px);
+  height: clamp(140px, 22vw, 190px);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  transform: translate(-50%, -50%) scale(1.1);
+  pointer-events: none;
+  filter: drop-shadow(0 10px 12px rgba(7,59,76,0.4));
+  animation: ghost-pop 220ms var(--ease-bounce) both;
+}
+
+/* the veggie pebble being dragged lifts slightly */
+.mission-path.is-dragging {
+  opacity: 0.5;
+  transform: scale(0.9);
+}
+
+/* the basin puffs up and glows while a veggie hovers over it */
+.wash-basin.is-drop-hover {
+  transform: scale(1.05);
+  border-color: var(--c-teal-deep) !important;
+  filter: brightness(1.04);
+}
+
+/* Veggie jumping into the basin if tapped */
+.veggie-pebble.is-hopping {
+  animation: veggie-hop 480ms var(--ease-bounce) both !important;
+}
+@keyframes veggie-hop {
+  0%   { transform: translateY(0) scale(1); opacity: 1; }
+  50%  { transform: translateY(-40px) scale(1.1); opacity: 1; }
+  100% { transform: translateY(0) scale(0); opacity: 0; }
+}
+
+/* the basin celebrates while washing */
+.wash-basin.is-washing {
+  animation: basin-bounce 600ms var(--ease-bounce) both;
+}
+@keyframes basin-bounce {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.06); }
+  70%  { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+/* Splash droplets jumping out of the basin */
+.splash-drop {
+  position: absolute;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: splash-up 900ms ease-out both;
+}
+@keyframes splash-up {
+  0%   { transform: translateY(0) scale(0.5); opacity: 0; }
+  40%  { transform: translateY(-40px) scale(1.2); opacity: 1; }
+  100% { transform: translateY(10px) scale(0.8); opacity: 0; }
 }
 `;
   document.head.append(keyframes);

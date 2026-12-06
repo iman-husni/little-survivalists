@@ -33,12 +33,12 @@ const FISH_IMAGES = {
 };
 
 const SANDWICH_STEPS = [
-  { icon: '🍞', label: 'Bread',             img: null, lesson: 'Wholemeal bread gives us energy for adventures.' },
-  { icon: '🥬', label: 'Lettuce',           img: '/assets/img/lettuce.png', lesson: 'Crispy lettuce adds vitamins and a yummy crunch.' },
-  { icon: '🍅', label: 'Chopped tomato',    img: '/assets/img/tomato_chopped.png', lesson: 'Juicy tomato slices keep our skin happy.' },
-  { icon: '🥒', label: 'Chopped cucumber',  img: '/assets/img/cucumber_chopped.png', lesson: 'Cool cucumber makes the sandwich extra crunchy.' },
-  { icon: '🥚', label: 'Chopped egg',       img: '/assets/img/egg_chopped.png', lesson: 'Chopped egg helps our muscles grow strong.' },
-  { icon: '🍞', label: 'Bread',             img: null, lesson: 'A bread lid on top keeps everything snug.' },
+  { icon: '🍞', label: 'Bread',             img: null, stepImg: '/assets/img/sandwich/step1.png', lesson: 'Wholemeal bread gives us energy for adventures.' },
+  { icon: '🥬', label: 'Lettuce',           img: '/assets/img/lettuce.png', stepImg: '/assets/img/sandwich/step2.png', lesson: 'Crispy lettuce adds vitamins and a yummy crunch.' },
+  { icon: '🍅', label: 'Chopped tomato',    img: '/assets/img/tomato_chopped.png', stepImg: '/assets/img/sandwich/step3.png', lesson: 'Juicy tomato slices keep our skin happy.' },
+  { icon: '🥒', label: 'Chopped cucumber',  img: '/assets/img/cucumber_chopped.png', stepImg: '/assets/img/sandwich/step4.png', lesson: 'Cool cucumber makes the sandwich extra crunchy.' },
+  { icon: '🥚', label: 'Chopped egg',       img: '/assets/img/egg_chopped.png', stepImg: '/assets/img/sandwich/step5.png', lesson: 'Chopped egg helps our muscles grow strong.' },
+  { icon: '🍞', label: 'Bread',             img: null, stepImg: '/assets/img/sandwich/step6.png', lesson: 'A bread lid on top keeps everything snug.' },
 ];
 
 const GRILL_RULES = {
@@ -251,52 +251,238 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
   /* ---------------- 3. sandwich builder ---------------- */
 
   function sandwichScreen() {
-    let step = 0;
-    const stack = h('div', { style: styles.sandwichStack, 'aria-label': 'Sandwich being built' });
+    /* Drag-and-drop interaction: the child drags an ingredient from the
+       tray onto the sandwich (a large ghost follows the finger/cursor,
+       the sandwich highlights on hover). Drop it on the sandwich to
+       place it. A plain tap on a tray item still "holds" it for a
+       two-tap fallback. ALL tray items are always interactive — the
+       expected next one is highlighted, and an out-of-order drop is
+       bounced back with a gentle nudge. The stack picture starts empty
+       and shows each step illustration only after that layer is placed. */
 
-    const nextBtn = h('button', {
-      class: 'btn btn--primary btn--big',
-      onclick: addLayer,
-    }, `Add: ${SANDWICH_STEPS[0].label} ${SANDWICH_STEPS[0].icon}`);
+    let step = 0;        // index into SANDWICH_STEPS: next layer to place
+    let held = null;     // tray item currently held (tap fallback)
+    let lastHintAt = 0;  // last hint toast (throttled)
+    let suppressTapUntil = 0; // brief no-tap window right after a drag
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function addLayer() {
-      if (step >= SANDWICH_STEPS.length) return;
-      const item = SANDWICH_STEPS[step];
+    // the stack starts EMPTY: no picture until the first bread is placed,
+    // then each placement swaps in that step's illustration
+    const stackImg = h('div', {
+      style: styles.sandwichStepImg,
+      role: 'img',
+      'aria-label': 'Empty plate — start with the bread',
+    });
 
-      // illustrated ingredients use their image; the rest stay emoji
-      const layer = item.img
-        ? h('span', {
-            style: { ...styles.sandwichLayer(item), backgroundImage: `url("${item.img}")` },
-            role: 'img',
-            'aria-label': item.label,
-          })
-        : h('span', { style: styles.sandwichLayer(item) }, item.icon);
-      stack.append(layer);
+    const stack = h('div', {
+      class: 'sandwich-drop',
+      style: styles.sandwichStackTap,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': 'Drop ingredient on the sandwich',
+    }, stackImg);
+
+    /* ---- placement (shared by drag-drop and tap fallback) ---- */
+
+    function tryPlace(item) {
+      if (step >= SANDWICH_STEPS.length) return false;
+      if (!item) return false;
+      if (item !== SANDWICH_STEPS[step]) {
+        // out of order: bounce it back and nudge toward the right one
+        const now = performance.now();
+        if (now - lastHintAt > 1500) {
+          toast(`Not yet! Next is the ${SANDWICH_STEPS[step].label} 🥪`);
+          lastHintAt = now;
+        }
+        return false;
+      }
+
+      // swap the stack picture to this step's illustration with a pop
+      stackImg.classList.remove('is-step-pop'); // reset so the pop can re-run
+      stackImg.style.backgroundImage = `url("${item.stepImg}")`;
+      stackImg.setAttribute('aria-label', `Sandwich with ${step + 1} layers`);
+      if (!reduceMotion) {
+        // force reflow so the animation restarts on every step
+        void stackImg.offsetWidth;
+        stackImg.classList.add('is-step-pop');
+      }
 
       toast(`${item.label}: ${item.lesson}`);
       step += 1;
+      held = null;
+      refreshTray();
 
       if (step >= SANDWICH_STEPS.length) {
-        nextBtn.textContent = 'Finished! ✅';
-        nextBtn.disabled = true;
-        setTimeout(() => swap(mealScreen()), 900);
-      } else {
-        nextBtn.textContent = `Add: ${SANDWICH_STEPS[step].label} ${SANDWICH_STEPS[step].icon}`;
+        trayButtons.forEach((b) => { b.disabled = true; });
+        if (!reduceMotion) stack.classList.add('is-complete');
+        setTimeout(() => swap(mealScreen()), 1000);
       }
+      return true;
     }
+
+    // tap on the stack places whatever is held (tap fallback path)
+    stack.addEventListener('pointerdown', (e) => { e.preventDefault(); placeHeld(); });
+    stack.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); placeHeld(); }
+    });
+
+    function placeHeld() {
+      if (step >= SANDWICH_STEPS.length) return;
+      if (!held) {
+        // gentle nudge, throttled so rapid stack taps don't spam toasts
+        const now = performance.now();
+        if (now - lastHintAt > 1500) {
+          toast('Pick an ingredient from the tray first! 🥪');
+          lastHintAt = now;
+        }
+        return;
+      }
+      tryPlace(held);
+    }
+
+    /* ---- drag & drop: a large ghost ingredient follows the pointer ---- */
+
+    const dragGhost = h('div', {
+      class: 'sandwich-drag-ghost',
+      'aria-hidden': 'true',
+    });
+
+    let dragItem = null; // ingredient being dragged
+
+    function isOverStack(x, y) {
+      const r = stack.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    function endDrag() {
+      dragGhost.style.display = 'none';
+      dragGhost.style.backgroundImage = 'none';
+      dragGhost.textContent = '';
+      stack.classList.remove('is-drop-hover');
+      trayButtons.forEach((b) => b.classList.remove('is-dragging'));
+    }
+
+    function startDrag(e, btn, item) {
+      if (step >= SANDWICH_STEPS.length) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let moved = false;
+
+      // the ghost shows the ingredient picture (or its emoji)
+      if (item.img) {
+        dragGhost.style.backgroundImage = `url("${item.img}")`;
+      } else {
+        dragGhost.textContent = item.icon;
+      }
+      dragGhost.style.display = 'block';
+      dragGhost.style.left = `${e.clientX}px`;
+      dragGhost.style.top = `${e.clientY}px`;
+      if (!document.body.contains(dragGhost)) document.body.append(dragGhost);
+
+      btn.classList.add('is-dragging');
+      btn.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) moved = true;
+        dragGhost.style.left = `${ev.clientX}px`;
+        dragGhost.style.top = `${ev.clientY}px`;
+        stack.classList.toggle('is-drop-hover', isOverStack(ev.clientX, ev.clientY));
+      };
+
+      const onUp = (ev) => {
+        btn.removeEventListener('pointermove', onMove);
+        btn.removeEventListener('pointerup', onUp);
+        btn.removeEventListener('pointercancel', onCancel);
+        endDrag();
+        if (!moved) {
+          // a plain tap: let the trailing click do the hold/deselect
+          dragItem = null;
+          return;
+        }
+        // a real drag: swallow the trailing click, then drop
+        suppressTapUntil = performance.now() + 400;
+        dragItem = null;
+        if (isOverStack(ev.clientX, ev.clientY)) {
+          tryPlace(item);
+        }
+      };
+
+      const onCancel = () => {
+        btn.removeEventListener('pointermove', onMove);
+        btn.removeEventListener('pointerup', onUp);
+        btn.removeEventListener('pointercancel', onCancel);
+        endDrag();
+        dragItem = null;
+      };
+
+      dragItem = item;
+      btn.addEventListener('pointermove', onMove);
+      btn.addEventListener('pointerup', onUp);
+      btn.addEventListener('pointercancel', onCancel);
+    }
+
+    /* ---- tray: every ingredient is always interactive; the expected
+       next one is highlighted; tap to hold (fallback), drag onto the
+       sandwich to place ---- */
+
+    const trayButtons = SANDWICH_STEPS.map((item) => {
+      const btn = h('button', {
+        style: styles.trayItem,
+        'aria-label': `Add ${item.label}`,
+        'aria-pressed': 'false',
+        onclick: () => {
+          if (step >= SANDWICH_STEPS.length) return;
+          if (performance.now() < suppressTapUntil) return; // just dragged
+          held = held === item ? null : item;
+          refreshTray();
+        },
+      },
+        item.img
+          ? h('span', {
+              style: { ...styles.trayIcon, backgroundImage: `url("${item.img}")` },
+              role: 'img',
+              'aria-hidden': 'true',
+            })
+          : h('span', { style: styles.trayEmoji, 'aria-hidden': 'true' }, item.icon)
+      );
+      btn.addEventListener('pointerdown', (e) => startDrag(e, btn, item));
+      // keyboard: Enter/Space holds like a tap
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); held = held === item ? null : item; refreshTray(); }
+      });
+      return btn;
+    });
+
+    function refreshTray() {
+      trayButtons.forEach((btn, i) => {
+        const item = SANDWICH_STEPS[i];
+        const isNext = i === step && step < SANDWICH_STEPS.length;
+        const isHeld = held === item;
+        btn.setAttribute('aria-pressed', isHeld ? 'true' : 'false');
+        Object.assign(
+          btn.style,
+          styles.trayItem,
+          isNext ? styles.trayItemNext : {},
+          isHeld ? styles.trayItemSelected : {}
+        );
+      });
+    }
+
+    const tray = h('div', { style: styles.ingredientTray }, ...trayButtons);
+    refreshTray();
 
     return panel(
       { mascot: '🐒' },
       h('h2', { style: styles.storyTitle }, 'Make a sandwich'),
       h('p', { style: styles.storyBody },
-        'One meal is never enough for hungry explorers! Tap the button to ' +
-        'stack each healthy layer onto our sandwich.'
+        'One meal is never enough for hungry explorers! Drag each healthy ' +
+        'layer onto the sandwich — bread first, then the toppings!'
       ),
-      h('div', { style: styles.sandwichRow },
-        stack,
-        h('div', { style: styles.sandwichGuide }, '🥪')
-      ),
-      nextBtn
+      stack,
+      tray,
+      h('p', { style: styles.toolLine },
+        h('small', {}, 'Drag an ingredient onto the sandwich — or tap it, then tap the sandwich!')
+      )
     );
   }
 
@@ -568,18 +754,61 @@ const styles = {
     fontSize: 'var(--fs-lg)',
   },
 
-  /* --- sandwich --- */
+  /* --- sandwich tray (tap ingredient, then tap the stack) --- */
 
-  sandwichRow: {
+  ingredientTray: {
     display: 'flex',
-    alignItems: 'center',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 'var(--sp-5)',
+    alignItems: 'center',
+    gap: 'var(--sp-2)',
+    padding: 'var(--sp-2)',
     width: '100%',
-    minHeight: 'clamp(200px, 30vh, 280px)',
   },
 
-  sandwichStack: {
+  trayItem: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+    minWidth: 'clamp(84px, 12vw, 124px)',
+    minHeight: 'clamp(84px, 12vw, 124px)',
+    padding: 'var(--sp-2)',
+    borderRadius: 'var(--r-md)',
+    border: '3px solid transparent',
+    background: 'var(--c-card)',
+    boxShadow: 'var(--sh-card)',
+    cursor: 'pointer',
+    transition: 'transform 140ms var(--ease-bounce), border-color 140ms ease, opacity 140ms ease',
+  },
+
+  /* the expected next ingredient glows softly so the child knows where
+     to go, while every option stays fully tappable */
+  trayItemNext: {
+    borderColor: 'rgba(255, 179, 0, 0.55)',
+    boxShadow: '0 0 0 4px rgba(255, 224, 130, 0.35), var(--sh-card)',
+  },
+
+  trayItemSelected: {
+    borderColor: 'var(--c-c4)',
+    transform: 'scale(1.12)',
+  },
+
+  trayIcon: {
+    width: 'clamp(52px, 7.5vw, 84px)',
+    aspectRatio: '1.5',
+    backgroundSize: 'contain',
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'center',
+  },
+
+  trayEmoji: {
+    fontSize: 'clamp(2.2rem, 3.8vw, 3.2rem)',
+    lineHeight: 1,
+  },
+
+  sandwichStackTap: {
     display: 'flex',
     flexDirection: 'column-reverse', // stack upward as layers are added
     alignItems: 'center',
@@ -587,31 +816,23 @@ const styles = {
     padding: 'var(--sp-2)',
     minHeight: 'clamp(160px, 24vh, 230px)',
     justifyContent: 'flex-start',
+    cursor: 'pointer',
+    minWidth: 'clamp(220px, 34vw, 360px)',
+    borderRadius: 'var(--r-lg)',
+    outline: '2px dashed rgba(7,59,76,0.15)',
   },
 
-  sandwichLayer: (item) => ({
-    // illustrated layers get a box + background; emoji layers keep font-size
-    ...(item.img
-      ? {
-          width: item.label === 'Fish' ? 'clamp(84px, 13vw, 128px)' : 'clamp(76px, 11vw, 112px)',
-          aspectRatio: '1.5',
-          backgroundSize: 'contain',
-          backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'center',
-        }
-      : {
-          fontSize: item.label === 'Bread' ? 'clamp(2.6rem, 4.5vw, 3.8rem)' : 'clamp(2.2rem, 3.8vw, 3.2rem)',
-        }),
-    lineHeight: 1.15,
-    filter: 'drop-shadow(0 2px 3px rgba(7,59,76,0.25))',
-    animation: 'layer-drop 320ms var(--ease-bounce) both',
-  }),
-
-  sandwichGuide: {
-    fontSize: 'clamp(3.4rem, 6vw, 5.5rem)',
-    lineHeight: 1,
-    opacity: 0.35,
-    filter: 'grayscale(0.3)',
+  /* the full-sandwich illustration shown for the current step */
+  sandwichStepImg: {
+    width: 'clamp(240px, 38vw, 400px)',
+    aspectRatio: '1258 / 848',
+    backgroundSize: 'contain',
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'center',
+    borderRadius: 'var(--r-lg)',
+    filter: 'drop-shadow(0 4px 8px rgba(7,59,76,0.3))',
+    transition: 'background-image 200ms ease',
+    pointerEvents: 'none',
   },
 
   /* --- final meal --- */
@@ -711,6 +932,70 @@ if (!document.getElementById('ls-mission3-keyframes')) {
   40%  { transform: scale(1.15) rotate(3deg); }
   70%  { transform: scale(0.97) rotate(-1deg); }
   100% { transform: scale(1) rotate(0deg); }
+}
+
+/* the sandwich squishes happily when all 6 layers are placed */
+.is-complete {
+  animation: sandwich-squish 520ms var(--ease-bounce) both;
+}
+@keyframes sandwich-squish {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.06, 0.9); }
+  70%  { transform: scale(0.97, 1.04); }
+  100% { transform: scale(1); }
+}
+
+/* each new step illustration pops in as it swaps */
+.is-step-pop {
+  animation: step-pop 360ms var(--ease-bounce) both;
+}
+@keyframes step-pop {
+  0%   { transform: scale(0.94); opacity: 0.4; }
+  50%  { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- sandwich drag & drop --- */
+
+/* a large ghost ingredient following the finger while dragging */
+.sandwich-drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  display: none;
+  width: clamp(84px, 12vw, 124px);
+  height: clamp(84px, 12vw, 124px);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  transform: translate(-50%, -50%) scale(1.15);
+  pointer-events: none;
+  filter: drop-shadow(0 10px 12px rgba(7,59,76,0.4));
+  animation: ghost-pop 220ms var(--ease-bounce) both;
+  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  line-height: clamp(84px, 12vw, 124px);
+  text-align: center;
+}
+
+/* the ghost pops into view under the finger/cursor (self-contained copy:
+   mission2 defines the same name but may not be loaded) */
+@keyframes ghost-pop {
+  from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+  to   { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+}
+
+/* the tray item being dragged lifts slightly */
+.mission-panel .is-dragging {
+  opacity: 0.5;
+  transform: scale(0.9);
+}
+
+/* the sandwich stack glows while an ingredient hovers over it */
+.sandwich-drop.is-drop-hover {
+  filter: brightness(1.05);
+  transform: scale(1.02);
+  outline-color: rgba(7,59,76,0.35);
 }`;
   document.head.append(keyframes);
 }
