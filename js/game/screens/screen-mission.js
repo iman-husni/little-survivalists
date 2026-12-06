@@ -56,12 +56,15 @@ export function renderMission({ chapterId, missionIndex } = {}) {
         });
 
   return h('main', { class: 'screen screen--mission' },
+    // flat full-width top bar: all context (back + chapter · mission N/3)
+    // and status (avatar + stars) live here — one header, no duplicates
     topbar({
-      title: `${ch.title} · Mission ${index + 1}/${missionCount}`,
+      title: `${ch.icon} ${ch.title} · Mission ${index + 1}/${missionCount}`,
       backTo: 'chapter-intro',
       backParams: { chapterId: ch.id },
     }),
 
+    // single title row: mission title + inline progress dots
     h('header', { class: 'mission-shell__head' },
       h('h1', { class: 'mission-shell__title' }, missionTitle),
       h('ul', { class: 'mission-dots', 'aria-label': 'Mission progress' },

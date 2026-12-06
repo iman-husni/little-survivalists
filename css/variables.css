@@ -5,21 +5,37 @@
    ============================================================ */
 
 :root {
-  /* ---- Palette: base ---- */
-  --c-bg-sky: #a8e0ff;
+  /* ---- Figma storybook tokens (approved design system) ---- */
+  --canvas: #FFF8E9;          /* page background — warm cream */
+  --sand: #F3E4C7;            /* header surface / deep panels */
+  --paper: #FFFCF3;           /* cards, chips, list panels */
+  --tile: #FFF9EC;            /* item tiles, subtle surfaces */
+  --feedback: #FFF4D9;        /* feedback bubbles / echoes */
+  --ink: #34443B;             /* primary text */
+  --muted: #526452;           /* secondary text */
+  --forest: #397653;          /* primary action green */
+  --forest-recess: #2A5945;   /* pressed/deep green */
+  --gold: #F6C85F;            /* warm amber accent */
+  --display: "Fredoka", "Baloo 2", "Segoe UI Rounded", "Segoe UI", sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+
+  /* ---- Palette: base (mapped onto the Figma tokens) ---- */
+  --c-canvas: var(--canvas);  /* warm cream storybook canvas */
+  --c-sand: #F6ECD6;          /* top bar header surface */
+  --c-bg-sky: var(--canvas);
   --c-bg-deep: #2a6f97;
-  --c-ink: #073b4c;
-  --c-ink-soft: #2f5d70;
-  --c-card: #fffdf7;
-  --c-card-alt: #fff3d6;
+  --c-ink: var(--ink);
+  --c-ink-soft: var(--muted);
+  --c-card: var(--paper);
+  --c-card-alt: var(--feedback);
 
   /* ---- Palette: accents ---- */
-  --c-green: #4caf50;
-  --c-green-deep: #2e7d32;
+  --c-green: var(--forest);
+  --c-green-deep: var(--forest-recess);
   --c-green-soft: #a5d6a7;
-  --c-orange: #ff9800;
-  --c-orange-deep: #e65100;
-  --c-yellow: #ffd166;
+  --c-orange: #F6A24A;
+  --c-orange-deep: #d97706;
+  --c-yellow: var(--gold);
   --c-red: #ef5350;
   --c-red-soft: #ffe0e0;
   --c-teal: #26c6da;
@@ -39,14 +55,12 @@
 
   /* ---- Text ---- */
   --c-on-accent: #ffffff;
-  --c-text-title: #083d2d;
-  --c-text-body: #274b50;
+  --c-text-title: var(--ink);
+  --c-text-body: var(--muted);
 
-  /* ---- Typography ---- */
-  --font-body: "Baloo 2", "Comic Sans MS", "Segoe UI Rounded", "Segoe UI",
-    system-ui, sans-serif;
-  --font-display: "Baloo 2", "Comic Sans MS", "Segoe UI Rounded", "Segoe UI",
-    system-ui, sans-serif;
+  /* ---- Typography (Figma stacks with graceful fallbacks) ---- */
+  --font-body: var(--body);
+  --font-display: var(--display);
   --fs-xs: 0.78rem;
   --fs-sm: 0.92rem;
   --fs-md: 1.05rem;

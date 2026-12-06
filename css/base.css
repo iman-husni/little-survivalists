@@ -18,7 +18,8 @@ body {
   font-family: var(--font-body);
   font-size: var(--fs-md);
   color: var(--c-ink);
-  background: linear-gradient(180deg, var(--c-bg-sky) 0%, #d8f3ff 55%, #eef9ff 100%);
+  /* Figma storybook canvas: warm cream, flat and seamless */
+  background: #FFF8E9;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }

@@ -3,16 +3,18 @@
    (cards, mascots, speech bubbles, scenery, progress elements)
    ============================================================ */
 
-/* ---- Card: the base container for almost everything ---- */
+/* ---- Card: the base container for almost everything ----
+   Figma storybook surfaces: paper cards on the cream canvas with a
+   soft forest-tinted border. */
 .card {
-  background: var(--c-card);
+  background: var(--paper, var(--c-card));
   border-radius: var(--r-lg);
-  border: 3px solid rgba(7, 59, 76, 0.14);
+  border: 3px solid rgba(42, 89, 69, 0.16);
   box-shadow: var(--sh-card);
   padding: var(--sp-4);
 }
 
-.card--alt { background: var(--c-card-alt); }
+.card--alt { background: var(--feedback, var(--c-card-alt)); }
 
 .card--click {
   cursor: pointer;
@@ -53,8 +55,8 @@
 .bubble {
   position: relative;
   max-width: 640px;
-  background: var(--c-card);
-  border: 3px solid rgba(7, 59, 76, 0.16);
+  background: var(--paper, var(--c-card));
+  border: 3px solid rgba(42, 89, 69, 0.16);
   border-radius: var(--r-lg);
   box-shadow: var(--sh-card);
   padding: var(--sp-4) var(--sp-5);
@@ -70,16 +72,16 @@
   bottom: -16px;
   width: 26px;
   height: 26px;
-  background: var(--c-card);
-  border-right: 3px solid rgba(7, 59, 76, 0.16);
-  border-bottom: 3px solid rgba(7, 59, 76, 0.16);
+  background: var(--paper, var(--c-card));
+  border-right: 3px solid rgba(42, 89, 69, 0.16);
+  border-bottom: 3px solid rgba(42, 89, 69, 0.16);
   transform: rotate(45deg);
   border-bottom-right-radius: 8px;
 }
 
 .bubble--echo {
   font-style: italic;
-  background: var(--c-card-alt);
+  background: var(--feedback, var(--c-card-alt));
 }
 
 .bubble__speaker {
@@ -114,7 +116,7 @@
   min-height: 240px;
   border-radius: var(--r-lg);
   overflow: hidden;
-  border: 3px solid rgba(7, 59, 76, 0.14);
+  border: 3px solid rgba(42, 89, 69, 0.18);
   box-shadow: var(--sh-card);
 }
 
@@ -131,8 +133,10 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-color: var(--stage-sky, #bfe9ff);
-  box-shadow: inset 0 0 0 3px rgba(7, 59, 76, 0.12);
+  /* letterbox fill behind cover artwork: the warm cream canvas, so any
+     off-ratio gap reads as the storybook page, never a blue wash */
+  background-color: var(--c-canvas);
+  box-shadow: inset 0 0 0 3px rgba(46, 107, 78, 0.16);
 }
 
 .stage__image {
@@ -325,7 +329,7 @@
   display: flex;
   gap: 6px;
   padding: 0;
-  margin: var(--sp-2) 0 0;
+  margin: 0;
   list-style: none;
 }
 
@@ -354,7 +358,7 @@
   left: 50%;
   bottom: 24px;
   transform: translate(-50%, 20px);
-  background: var(--c-ink);
+  background: var(--forest-recess, #2A5945);
   color: #fff;
   padding: var(--sp-3) var(--sp-5);
   border-radius: var(--r-pill);
@@ -373,35 +377,48 @@
   transform: translate(-50%, 0);
 }
 
-/* ---- Achievement badge ---- */
+/* ---- Achievement badge (approved Master Plan artwork) ---- */
 .badge {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: var(--sp-3);
   border-radius: var(--r-md);
   background: var(--c-card);
   border: 3px solid rgba(7, 59, 76, 0.15);
   box-shadow: var(--sh-soft);
-  min-width: 96px;
+  min-width: 108px;
 }
 
+/* circular module badge image in a golden coin-style frame */
+.badge__medal-img {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--c-c4);
+  box-shadow: 0 3px 8px rgba(7, 59, 76, 0.25);
+  background: var(--c-card);
+}
+
+/* legacy emoji fallback */
 .badge__medal {
   font-size: 40px;
   line-height: 1;
 }
 
 .badge__label {
-  font-size: var(--fs-xs);
+  font-family: var(--font-display);
   font-weight: 700;
+  font-size: var(--fs-xs);
   color: var(--c-text-title);
   text-align: center;
 }
 
 .badge--locked {
-  filter: grayscale(0.9);
-  opacity: 0.6;
+  filter: grayscale(0.85);
+  opacity: 0.55;
 }
 
 /* ---- Confetti burst on completion screens ---- */
@@ -429,31 +446,31 @@
 /* ---- World map (Rumah Kita hub) ---- */
 .world-map {
   position: relative;
-  flex: 1;
   width: 100%;
+  max-width: min(100%, calc((100dvh - var(--topbar-h) - 110px) * (779 / 435)));
+  aspect-ratio: 779 / 435;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--r-lg);
   overflow: hidden;
-  border: 3px solid rgba(7, 59, 76, 0.14);
+  border: 3px solid rgba(57, 118, 83, 0.22);
   box-shadow: var(--sh-card);
-  background: var(--c-bg-sky);
+  background: var(--canvas, #FFF8E9);
 }
 
-/* Full-bleed cover wallpaper stage: the map artwork, the route SVG
-   and the hotspots all share this one box, so everything stays
-   aligned at any size. cover + center = crisp, never stretched. */
 .map-frame {
   position: relative;
-  aspect-ratio: 779 / 435;
   width: 100%;
-  border-radius: calc(var(--r-lg) - 8px);
+  height: 100%;
+  aspect-ratio: 779 / 435;
+  border-radius: calc(var(--r-lg) - 4px);
   overflow: hidden;
-  background-size: cover;
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  background-color: var(--c-bg-sky);
+  background-color: var(--canvas, #FFF8E9);
 }
 
 /* Route SVG overlays the artwork in the same coordinate space */
