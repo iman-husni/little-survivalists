@@ -47,6 +47,25 @@
    gets the vertical space above the fold */
 .screen--mission .chapter2-mission { flex: 1; }
 
+/* Mission 1 zero-scroll: the shell hero banner + title row + floating
+   character duplicate the mission's own compact top bar and stage, so
+   hide them entirely — topbar + stage + tip must fit 100vh together.
+   The :has() is also applied to .screen--mission itself so it can be
+   locked to the viewport like the hub screens. */
+.screen--mission:has(.m1-detective) .stage,
+.screen--mission:has(.m1-detective) .mission-shell__head,
+/* !important: the wrapper carries an inline display:flex from the shell */
+.screen--mission:has(.m1-detective) > div:has(> .explorer) {
+  display: none !important;
+}
+
+.screen--mission:has(.m1-detective) {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: var(--sp-2);
+}
+
 /* ------------------------------------------------------------------ */
 /* Mission 1 — Camp Safety Detectives (spot-and-fix, 100vh)            */
 /* ------------------------------------------------------------------ */
@@ -318,7 +337,7 @@
   font-size: 0.88rem;
   line-height: 1.35;
   font-weight: 600;
-  color: #c62828;
+  color: #33691e;
 }
 
 .m1-detective__card-close {
@@ -391,6 +410,334 @@
   gap: 8px;
 }
 
+/* ---- Scout Action mini-games ----------------------------------------- */
+
+.m1-detective__card-actions.is-solved {
+  animation: m1-card-pop 0.3s ease;
+}
+
+/* shared layout for all four mini-games */
+.m1-detective__mg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.m1-detective__mg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* big round action button (bucket / hammer) */
+.m1-detective__mg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 3px solid #7ac74f;
+  background: #f1f8e9;
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.m1-detective__mg-btn:hover { transform: scale(1.05); }
+.m1-detective__mg-btn:focus-visible {
+  outline: 3px solid #1b5e20;
+  outline-offset: 2px;
+}
+
+.m1-detective__mg-icon { font-size: 2.4rem; line-height: 1; }
+
+/* campfire bucket: pressed + filling state */
+.m1-detective__mg-btn.is-holding {
+  transform: scale(0.94);
+  border-color: #1b88e0;
+  background: #e3f2fd;
+  box-shadow: 0 0 0 6px rgba(27, 136, 224, 0.18);
+}
+
+/* tent peg: bounce on each tap */
+.m1-detective__mg-btn.is-hammering {
+  animation: m1-hammer 0.25s ease;
+}
+
+@keyframes m1-hammer {
+  0% { transform: rotate(0deg); }
+  35% { transform: rotate(-18deg) translateY(-4px); }
+  70% { transform: rotate(6deg) translateY(2px); }
+  100% { transform: rotate(0deg); }
+}
+
+.m1-detective__mg-btn.is-solved {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+}
+
+/* campfire mini-flame beside the bucket; shrinks as the bar fills and
+   regrows while the player is not holding (embers flare back up) */
+.m1-detective__flame {
+  font-size: 2.6rem;
+  line-height: 1;
+  transition: transform 0.2s linear, opacity 0.2s linear;
+  animation: m1-flicker 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes m1-flicker {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.35); }
+}
+
+/* tent peg: struck (bounce) vs miss (shake without counting) */
+.m1-detective__mg-btn.is-miss {
+  animation: m1-miss-shake 0.3s ease;
+  border-color: #e57373;
+}
+
+@keyframes m1-miss-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* oscillating timing bar with green centre sweet-spot */
+.m1-detective__timing-bar {
+  position: relative;
+  width: min(300px, 100%);
+  height: 22px;
+  border-radius: 999px;
+  background: #eceff1;
+  border: 2px solid #cfd8dc;
+  overflow: hidden;
+}
+
+.m1-detective__timing-sweetspot {
+  position: absolute;
+  left: 38%;
+  width: 24%;
+  height: 100%;
+  background: rgba(46, 125, 50, 0.35);
+  border-left: 2px solid #2e7d32;
+  border-right: 2px solid #2e7d32;
+}
+
+.m1-detective__timing-marker {
+  position: absolute;
+  top: 1px;
+  left: 0%;
+  width: 8px;
+  height: calc(100% - 2px);
+  margin-left: -4px;
+  border-radius: 4px;
+  background: #e65100;
+  box-shadow: 0 0 6px rgba(230, 81, 0, 0.6);
+}
+
+/* peg row sinks into the grass as hits land */
+.m1-detective__peg-row {
+  display: flex;
+  gap: 8px;
+  transform: translateY(var(--peg-sink, 0px));
+  transition: transform 0.25s ease;
+}
+
+.m1-detective__peg {
+  font-size: 1.2rem;
+  opacity: 0.25;
+  filter: grayscale(1);
+  transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
+.m1-detective__peg.is-in {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.15);
+}
+
+/* axe drag zone */
+.m1-detective__mg-dragzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 100px;
+  flex-wrap: wrap;
+}
+
+.m1-detective__mg-draggable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  font-size: 2.4rem;
+  border-radius: 16px;
+  background: #fff8e1;
+  border: 3px dashed #ffb300;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* the leather sheath token (step 1 target filler) */
+.m1-detective__mg-sheath {
+  background: #efebe9;
+  border-color: #8d6e63;
+}
+
+/* axe after the sheath is on: green ring signals "ready to store" */
+.m1-detective__mg-draggable.is-sheathed {
+  border-style: solid;
+  border-color: #2e7d32;
+  background: #e8f5e9;
+  box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.25);
+}
+
+.m1-detective__mg-draggable:hover { transform: translateY(-2px); }
+
+.m1-detective__mg-draggable.is-selected {
+  border-style: solid;
+  border-color: #2e7d32;
+  background: #e8f5e9;
+  box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.25);
+}
+
+.m1-detective__mg-draggable.is-dropped {
+  visibility: hidden;
+}
+
+.m1-detective__mg-target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  font-size: 2.6rem;
+  border-radius: 16px;
+  background: #eceff1;
+  border: 3px dashed #b0bec5;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.m1-detective__mg-target.is-over,
+.m1-detective__mg-target.is-awaiting {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+  transform: scale(1.05);
+}
+
+.m1-detective__mg-target.is-solved {
+  border-style: solid;
+  border-color: #2e7d32;
+  background: #e8f5e9;
+}
+
+/* ---- shared progress bar (douse water / dirt) ------------------------- */
+
+.m1-detective__bar {
+  width: min(300px, 100%);
+  height: 20px;
+  border-radius: 999px;
+  background: #eceff1;
+  border: 2px solid #cfd8dc;
+  overflow: hidden;
+}
+
+.m1-detective__bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4fc3f7, #1b88e0);
+  transition: width 0.1s linear;
+}
+
+/* dirt variant: brown bar that shrinks as the player scrubs */
+.m1-detective__bar-fill--dirt {
+  background: linear-gradient(90deg, #795548, #4e342e);
+}
+
+/* gravel progress bar + fill (phase 2 of the mud mini-game) */
+.m1-detective__bar--gravel { margin-top: -4px; }
+
+.m1-detective__bar-fill--gravel {
+  width: 0%;
+  background: linear-gradient(90deg, #bdbdbd, #757575);
+  transition: width 0.25s ease;
+}
+
+/* ---- mud scrub zone ---------------------------------------------------- */
+
+.m1-detective__mg-scrub {
+  --scrub-clean: 0%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 260px;
+  height: 84px;
+  border-radius: 16px;
+  border: 3px solid #a1887f;
+  cursor: ew-resize;
+  touch-action: none;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    #efebe9 0%,
+    #efebe9 var(--scrub-clean),
+    #8d6e63 var(--scrub-clean),
+    #6d4c41 100%
+  );
+}
+
+.m1-detective__mg-scrub.is-scrubbing {
+  box-shadow: 0 0 0 4px rgba(122, 199, 79, 0.35);
+}
+
+/* between the two phases: puddle is clean but still wet (blue tint) */
+.m1-detective__mg-scrub.is-scrubbed {
+  border-color: #4fc3f7;
+  background: linear-gradient(
+    90deg,
+    #e3f2fd 0%,
+    #e3f2fd var(--scrub-clean),
+    #b3e5fc var(--scrub-clean),
+    #81d4fa 100%
+  );
+}
+
+/* wet-patch icon shown between phase 1 (scrub) and phase 2 (gravel) */
+.m1-detective__scrub-wet { font-size: 2.2rem; }
+
+/* scattered gravel stones in phase 2 */
+.m1-detective__gravel-stone {
+  position: absolute;
+  font-size: 1.1rem;
+  animation: m1-gravel-pop 0.3s ease;
+}
+
+@keyframes m1-gravel-pop {
+  0% { transform: scale(0) translateY(-8px); opacity: 0; }
+  70% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.m1-detective__mg-scrub.is-solved {
+  border-color: #2e7d32;
+}
+
+.m1-detective__scrub-mud {
+  font-size: 2.2rem;
+  transition: opacity 0.2s ease;
+}
+
+.m1-detective__mg-scrub.is-solved .m1-detective__scrub-mud {
+  content: '✨';
+  opacity: 0;
+}
+
 @keyframes m1-rise {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
@@ -417,6 +764,574 @@
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.16);
   cursor: crosshair;
 }
+
+/* ---- Mission 2 reflex edition (mission2-camping.js) ------------------ */
+
+/* zero-scroll shell: hide the big hero banner + title row + floating
+   character so topbar + stage + tip fit a single 100vh viewport */
+.screen--mission:has(.m2-adv--reflex) .stage,
+.screen--mission:has(.m2-adv--reflex) .mission-shell__head,
+.screen--mission:has(.m2-adv--reflex) > div:has(> .explorer) {
+  display: none !important;
+}
+
+.screen--mission:has(.m2-adv--reflex) {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: var(--sp-2);
+}
+
+/* the reflex stage drops the crosshair (no hidden danger to find) and
+   gets slightly more room: the status bar lives inside it */
+.m2-adv__stage--reflex {
+  cursor: default;
+  max-height: calc(100vh - 250px);
+}
+
+/* compact top bar: 3 scenario pills + solved counter */
+.m2-adv__statusbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #ffd54f;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.m2-adv__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eceff1;
+  border: 2px solid #b0bec5;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #607d8b;
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.m2-adv__pill.is-lit {
+  background: #e8f5e9;
+  border-color: #2e7d32;
+  color: #2e7d32;
+}
+
+.m2-adv__pill.is-lit::after { content: ' ✔'; }
+
+.m2-adv__count {
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m2-adv__count strong { color: #2e7d32; }
+
+/* 12s Scout Reflex countdown bar */
+.m2-adv__timer {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 12;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid #ffd54f;
+  overflow: hidden;
+}
+
+.m2-adv__timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7ac74f, #2e7d32);
+  transition: width 0.15s linear;
+}
+
+.m2-adv__timer.is-low .m2-adv__timer-fill {
+  background: linear-gradient(90deg, #ef5350, #b71c1c);
+  animation: m2-timer-pulse 0.7s ease-in-out infinite;
+}
+
+@keyframes m2-timer-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* mini-game interaction layer over the scene */
+.m2-adv__minigame-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.m2-adv__reflex { position: relative; width: 100%; height: 100%; }
+
+.m2-adv__reflex--center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-bottom: 64px; /* clear of the timer bar */
+}
+
+/* danger / safe zones (scenario 1) */
+.m2-adv__zone {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  font-size: 2.2rem;
+  z-index: 11;
+}
+
+.m2-adv__zone--danger {
+  border: 3px dashed #ef5350;
+  background: rgba(239, 83, 80, 0.12);
+  animation: m2-zone-pulse-danger 1.6s ease-in-out infinite;
+}
+
+@keyframes m2-zone-pulse-danger {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(239, 83, 80, 0.25); }
+  50% { box-shadow: 0 0 0 9px rgba(239, 83, 80, 0.4); }
+}
+
+.m2-adv__zone--safe {
+  border: 3px dashed #2e7d32;
+  background: rgba(46, 125, 50, 0.15);
+  cursor: pointer;
+}
+
+.m2-adv__zone--safe.is-over,
+.m2-adv__zone--safe.is-awaiting {
+  border-style: solid;
+  background: rgba(46, 125, 50, 0.3);
+  transform: scale(1.04);
+}
+
+/* draggable scout token */
+.m2-adv__scout-token {
+  position: absolute;
+  z-index: 12;
+  font-size: 2.6rem;
+  cursor: grab;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));
+  touch-action: none;
+  transform: translate(-50%, -50%);
+}
+
+.m2-adv__scout-token.is-picked {
+  outline: 3px solid #ffb300;
+  border-radius: 50%;
+  animation: m2-scout-bob 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes m2-scout-bob {
+  from { transform: translate(-50%, -50%); }
+  to { transform: translate(-50%, calc(-50% - 6px)); }
+}
+
+/* trail-walk edition: the Scout group (official portraits) */
+
+/* crisp glowing badge look with a "Drag Us!" pulse ring */
+.m2-adv__scout-token--group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: rgba(255, 253, 245, 0.94);
+  border: 3px solid #2e7d32; /* crisp scout-green ring */
+  box-shadow: 0 0 0 5px rgba(122, 199, 79, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  /* smooth follow: the token glides after the pointer along the trail */
+  transition: left 0.09s linear, top 0.09s linear;
+}
+
+/* the two official portraits side-by-side inside the badge */
+.m2-adv__scout-portrait {
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  pointer-events: none;
+  user-select: none;
+}
+
+.m2-adv__scout-portrait:first-of-type {
+  border-right: 1px solid rgba(46, 125, 50, 0.25);
+}
+
+.m2-adv__drag-ring {
+  position: absolute;
+  inset: -14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  border: 3px dashed rgba(122, 199, 79, 0.85);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #2e7d32;
+  background: transparent;
+  animation: m2-drag-pulse 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.m2-adv__drag-ring::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  margin-top: -22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(122, 199, 79, 0.25);
+}
+
+.m2-adv__drag-ring {
+  animation-name: m2-drag-pulse;
+}
+
+.m2-adv__drag-ring > * { display: none; }
+
+.m2-adv__drag-ring::after {
+  content: 'Drag Us!';
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2e7d32;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+@keyframes m2-drag-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.75; }
+}
+
+.m2-adv__scout-token.is-picked .m2-adv__drag-ring { display: none; }
+
+/* off-trail: rustling shake, then snap back to the last valid spot */
+.m2-adv__scout-token.is-slipping {
+  animation: m2-slip 0.4s ease;
+}
+
+@keyframes m2-slip {
+  0%, 100% { transform: translate(-50%, -50%); }
+  25% { transform: translate(-58%, -46%) rotate(-6deg); }
+  50% { transform: translate(-44%, -54%) rotate(5deg); }
+  75% { transform: translate(-54%, -48%) rotate(-3deg); }
+}
+
+/* win: scouts walk inside the shelter entrance */
+.m2-adv__scout-token.is-sheltered {
+  cursor: default;
+  transition: transform 0.7s ease, opacity 0.7s ease;
+  transform: translate(-50%, -50%) scale(0.45);
+  opacity: 0.25;
+}
+
+/* glowing green target zone inside the shelter doorway (win area) */
+.m2-adv__shelter-zone {
+  position: absolute;
+  z-index: 9;
+  border-radius: 16px;
+  border: 3px dashed rgba(46, 125, 50, 0.8);
+  background: radial-gradient(circle, rgba(46, 125, 50, 0.28), rgba(46, 125, 50, 0.08));
+  box-shadow: 0 0 18px 6px rgba(122, 199, 79, 0.45);
+  animation: m2-goal-pulse 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes m2-goal-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+/* rainwater puddle hazard zones along the trail */
+.m2-adv__puddle {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: 9;
+  background: radial-gradient(circle, rgba(79, 195, 247, 0.4) 40%, rgba(79, 195, 247, 0.12) 75%, transparent 100%);
+  border: 2px solid rgba(79, 195, 247, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  pointer-events: none;
+}
+
+/* connected glowing SVG trail: amber until walked, then emerald */
+.m2-adv__trail-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.m2-adv__trail-seg {
+  stroke: #ffb300;
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px rgba(255, 179, 0, 0.7));
+  transition: stroke 0.3s ease, filter 0.3s ease;
+}
+
+.m2-adv__trail-seg.is-done {
+  stroke: #2e7d32;
+  filter: drop-shadow(0 0 3px rgba(46, 125, 50, 0.9));
+}
+
+.m2-adv__trail-dot-svg {
+  fill: rgba(255, 253, 245, 0.95);
+  stroke: #ffb300;
+  stroke-width: 0.5;
+  transition: fill 0.3s ease, stroke 0.3s ease;
+}
+
+.m2-adv__trail-dot-svg.is-done {
+  fill: #2e7d32;
+  stroke: #1b5e20;
+}
+
+.m2-adv__trail-dot-svg.is-goal {
+  fill: rgba(122, 199, 79, 0.5);
+  stroke: #2e7d32;
+  stroke-width: 0.7;
+  animation: m2-goal-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes m2-goal-blink {
+  0%, 100% { fill-opacity: 0.4; }
+  50% { fill-opacity: 1; }
+}
+
+/* glowing 👣 footprints left on completed trail segments */
+.m2-adv__footprint {
+  position: absolute;
+  z-index: 9;
+  font-size: 1.1rem;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 4px rgba(122, 199, 79, 0.85));
+  pointer-events: none;
+  animation: m2-footprint-pop 0.35s ease backwards;
+}
+
+@keyframes m2-footprint-pop {
+  0% { transform: translate(-50%, -50%) scale(0) rotate(-20deg); opacity: 0; }
+  70% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+}
+
+/* "Shelter Distance" live progress HUD */
+.m2-adv__distance-hud {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  z-index: 12;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #ffd54f;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #546e7a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+
+.m2-adv__distance-hud strong { color: #2e7d32; }
+
+.m2-adv__distance-hud.is-close {
+  border-color: #2e7d32;
+  color: #2e7d32;
+  animation: m2-hud-glow 1s ease-in-out infinite alternate;
+}
+
+@keyframes m2-hud-glow {
+  from { box-shadow: 0 0 0 3px rgba(122, 199, 79, 0.25); }
+  to { box-shadow: 0 0 12px 4px rgba(122, 199, 79, 0.5); }
+}
+
+/* animated diagonal rain streaks — a real DOM element (.m2-adv__rain)
+   scoped to the Thunderstorm scenario only; removed on end/switch */
+.m2-adv__rain {
+  position: absolute;
+  inset: -60% 0 0 0;
+  z-index: 15;
+  pointer-events: none;
+  background-image:
+    linear-gradient(115deg,
+      transparent 42%,
+      rgba(210, 235, 255, 0.22) 43%,
+      transparent 45.5%),
+    linear-gradient(115deg,
+      transparent 63%,
+      rgba(210, 235, 255, 0.18) 64%,
+      transparent 66%),
+    linear-gradient(115deg,
+      transparent 27%,
+      rgba(210, 235, 255, 0.15) 28%,
+      transparent 29.5%);
+  background-size: 90px 260px, 130px 320px, 70px 200px;
+  animation: m2-rain 0.55s linear infinite;
+  opacity: 1;
+}
+
+@keyframes m2-rain {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: -40px 260px, -58px 320px, -31px 200px; }
+}
+
+/* lightning screen flash (storm atmosphere) */
+.m2-adv__stage--reflex.is-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.55);
+  animation: m2-flash-fade 0.35s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes m2-flash-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* puddle splash ripple on the scout token */
+.m2-adv__scout-token.is-splashing::before {
+  content: '💧';
+  position: absolute;
+  inset: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  animation: m2-splash 0.6s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes m2-splash {
+  0% { transform: scale(0.5); opacity: 0; }
+  40% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1.5) translateY(-14px); opacity: 0; }
+}
+
+/* off-trail: rustling shake, then snap back to the last valid spot */
+
+/* hold button (scenarios 2 & 3) */
+.m2-adv__hold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  border: 3px solid #7ac74f;
+  background: #f1f8e9;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #33691e;
+  cursor: pointer;
+  touch-action: none;
+  z-index: 11;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.m2-adv__hold-btn:hover { transform: scale(1.04); }
+
+.m2-adv__hold-btn.is-holding {
+  transform: scale(0.96);
+  border-color: #1b88e0;
+  background: #e3f2fd;
+  box-shadow: 0 0 0 6px rgba(27, 136, 224, 0.18);
+}
+
+.m2-adv__hold-btn.is-blowing {
+  animation: m2-blow 0.35s ease;
+}
+
+@keyframes m2-blow {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.94) rotate(-2deg); }
+  100% { transform: scale(1); }
+}
+
+.m2-adv__hold-btn.is-solved {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+}
+
+/* hold progress bar (scenario 2) */
+.m2-adv__bar {
+  width: min(300px, 80%);
+  height: 20px;
+  border-radius: 999px;
+  background: #eceff1;
+  border: 2px solid #cfd8dc;
+  overflow: hidden;
+  z-index: 11;
+}
+
+.m2-adv__hold-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4fc3f7, #1b88e0);
+  transition: width 0.1s linear;
+}
+
+/* tap counter (scenario 3) */
+.m2-adv__tap-count {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #2e7d32;
+  min-width: 3.2em;
+  text-align: center;
+}
+
+/* completion buttons pinned over the safe scene */
+.m2-adv__next-row--overlay {
+  position: absolute;
+  inset: auto 0 12px 0;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  animation: m2-rise 0.5s ease;
+}
+
+@keyframes m2-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- 16:9 stage frame (classic edition, mission2-safeplay.js) -------- */
 
 .m2-adv__scene-img {
   display: block;
@@ -658,75 +1573,155 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Mission 3 - My Safety Team (forest stage, 5-item kit, 100vh)        */
+/* Mission 3 — Emergency Aid & Gear Check (3 tasks, 100vh zero-scroll) */
 /* ------------------------------------------------------------------ */
 
-.mission3-firstaid__layout {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 16px;
-  max-width: 900px;
-  margin: 0 auto;
-  align-items: stretch;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
+/* zero-scroll shell: hide the big hero banner + title row + floating
+   character so topbar + stage + tip fit a single 100vh viewport */
+.screen--mission:has(.m3-task) .stage,
+.screen--mission:has(.m3-task) .mission-shell__head,
+.screen--mission:has(.m3-task) > div:has(> .explorer) {
+  display: none !important;
 }
 
-/* ---- LEFT: rich forest stage with the patient ------------------------ */
+.screen--mission:has(.m3-task) {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: var(--sp-2);
+}
 
-.mission3-firstaid__left {
+/* ---- compact top bar: task pills + done counter ---- */
+
+.m3-task__statusbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #ffd54f;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.m3-task__pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eceff1;
+  border: 2px solid #b0bec5;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #607d8b;
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.m3-task__pill.is-lit {
+  background: #e8f5e9;
+  border-color: #2e7d32;
+  color: #2e7d32;
+}
+
+.m3-task__pill.is-lit::after { content: ' ✔'; }
+
+.m3-task__count {
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m3-task__count strong { color: #2e7d32; }
+
+/* ---- stage frame & task area ---- */
+
+.m3-task__stage {
+  position: relative;
+  /* same wide 16:9 game frame as Missions 1 & 2 */
+  width: min(860px, 92vw);
+  max-height: calc(100vh - 190px);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.16);
+  background: linear-gradient(180deg, #c8e6c9, #a5d6a7);
+}
+
+.m3-task__area {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.m3-task__task {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-}
-
-.mission3-firstaid__stage {
-  position: relative;
-  flex: 1;
-  min-height: 220px;
-  max-height: 320px;
-  border-radius: 18px;
-  border: 3px solid #e0e0e0;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  background: url('/assets/img/chapters/chapter2/scene-mission3-firstaid.png') center / cover no-repeat;
-  display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  overflow: hidden;
+  gap: 12px;
+  padding: 56px 16px 16px;
+  box-sizing: border-box;
 }
 
-.mission3-firstaid__patient {
-  width: auto;
-  max-width: 55%;
-  max-height: 88%;
-  height: auto;
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
-  transition: transform 0.3s ease, opacity 0.45s ease;
+.m3-task__tip {
+  margin: 6px auto 0;
+  padding: 8px 14px;
+  max-width: 760px;
+  min-height: 2.5em;
+  text-align: center;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  background: #fff8dc;
+  border: 2px solid #ffd54f;
+  border-radius: 12px;
 }
 
-.mission3-firstaid__patient.is-bounce {
-  animation: m3-patient-bounce 0.5s ease;
-}
+/* ---- Task 1: First Aid ---- */
 
-.mission3-firstaid__patient.is-healed {
-  filter: drop-shadow(0 3px 10px rgba(255, 214, 90, 0.65));
-}
+.m3-task__task--aid { gap: 10px; padding-bottom: 10px; }
 
-@keyframes m3-patient-bounce {
-  0%, 100% { transform: translateY(0); }
-  35% { transform: translateY(-10px) scale(1.03); }
-  65% { transform: translateY(-3px); }
-}
-
-/* knee drop-zone ring over the scraped knee */
-.mission3-firstaid__dropzone {
+/* full-bleed trail illustration fills the whole 16:9 stage */
+.m3-task__scene--aid {
   position: absolute;
-  left: 54%;
-  top: 52%;
-  width: 56px;
-  height: 56px;
+  inset: 0;
+  background: url('/assets/img/chapters/chapter2/scene-mission3-firstaid.png') center / cover no-repeat;
+}
+
+/* healed-scene crossfade overlay */
+.m3-task__patient {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/img/chapters/chapter2/scene-mission3-firstaid.png') center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+
+/* the healed variant sits in the same spot once treated */
+.m3-task__patient.is-healed {
+  background-image: linear-gradient(rgba(255, 244, 214, 0.35), rgba(255, 244, 214, 0.35)),
+    url('/assets/img/chapters/chapter2/scene-mission3-firstaid.png');
+  opacity: 1;
+}
+
+/* clean subtle pulsing ring over the scraped knee on the artwork */
+.m3-task__dropzone--knee {
+  left: 42%;
+  top: 66%;
+  width: 68px;
+  height: 68px;
+}
+
+.m3-task__dropzone {
+  position: absolute;
   transform: translate(-50%, -50%);
   border: 3px dashed rgba(255, 179, 0, 0.9);
   border-radius: 50%;
@@ -736,192 +1731,80 @@
   animation: m3-dropzone-pulse 1.6s ease-in-out infinite;
 }
 
-.mission3-firstaid__dropzone.is-dragover {
-  border-color: #16a34a;
-  background: rgba(22, 163, 74, 0.2);
+@keyframes m3-dropzone-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 179, 0, 0.4); }
+}
+
+.m3-task__dropzone.is-done {
+  border-color: #2e7d32;
+  background: rgba(46, 125, 50, 0.2);
   animation: none;
 }
 
-.mission3-firstaid__dropzone:focus-visible {
-  outline: 3px solid #1b5e20;
-  outline-offset: 2px;
-}
-
-@keyframes m3-dropzone-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.25); }
-  50% { box-shadow: 0 0 0 10px rgba(255, 179, 0, 0.35); }
-}
-
-/* sparkles */
-.mission3-firstaid__sparkles {
+/* compact sleek kit dock floating on the right side of the artwork */
+.m3-task__kit-dock {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 7;
-}
-
-.mission3-firstaid__sparkle {
-  position: absolute;
-  left: 54%;
+  right: 12px;
   top: 50%;
-  font-size: 1.4rem;
-  animation: m3-sparkle 1.1s ease forwards;
-}
-
-@keyframes m3-sparkle {
-  0% { opacity: 0; transform: translate(-50%, 0) scale(0.5) rotate(0deg); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, -46px) scale(1.2) rotate(25deg); }
-}
-
-/* healing progress bar */
-.mission3-firstaid__progress {
-  flex: none;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 2px solid #e0e0e0;
-}
-
-.mission3-firstaid__progress-label {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #607d8b;
-  margin-bottom: 5px;
-}
-
-.mission3-firstaid__progress-track {
-  height: 12px;
-  border-radius: 999px;
-  background: #eceff1;
-  overflow: hidden;
-}
-
-.mission3-firstaid__progress-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #7ac74f, #2e7d32);
-  transition: width 0.5s ease;
-}
-
-/* ---- RIGHT: helper card ---------------------------------------------- */
-/* top padding reserves room for the speech bubble; overflow: visible so  */
-/* the bubble above the Scout Leader is never clipped at the card top     */
-
-.mission3-firstaid__helper {
+  transform: translateY(-50%);
+  z-index: 8;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 40px 12px 12px;
-  border-radius: 18px;
-  background: #fffdf5;
-  border: 3px solid #e0e0e0;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-  min-height: 0;
-  overflow: visible;
+  width: 200px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.93);
+  border: 3px solid #7ac74f;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
 
-.mission3-firstaid__helper-row {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 12px;
-  flex: none;
+.m3-task__kit-dock .m3-task__tray {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: none;
+  border-width: 2px;
+  padding: 6px;
 }
 
-.mission3-firstaid__leader,
-.mission3-firstaid__kit-btn {
+.m3-task__kit-dock .m3-task__item img { max-height: 30px; }
+
+.m3-task__kit-dock .m3-task__step-pills {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.m3-task__kit-dock .m3-task__step-pill {
+  font-size: 0.68rem;
+  padding: 3px 8px;
+}
+
+.m3-task__kit-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 8px;
+  padding: 8px 12px;
   border: 3px solid #e0e0e0;
   border-radius: 14px;
   background: #ffffff;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #546e7a;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
-.mission3-firstaid__leader img { height: 100px; width: auto; }
-.mission3-firstaid__kit { width: 60px; height: auto; display: block; }
+.m3-task__kit-btn img { width: 56px; height: auto; }
+.m3-task__kit-btn:hover { border-color: #7ac74f; transform: translateY(-2px); }
 
-.mission3-firstaid__leader:hover,
-.mission3-firstaid__kit-btn:hover {
-  transform: translateY(-2px);
-  border-color: #7ac74f;
-}
-
-.mission3-firstaid__leader:focus-visible,
-.mission3-firstaid__kit-btn:focus-visible {
-  outline: 3px solid #1b5e20;
-  outline-offset: 2px;
-}
-
-.mission3-firstaid__leader.is-used {
-  border-color: #2e7d32;
-  background: #e8f5e9;
-  cursor: default;
-}
-
-.mission3-firstaid__kit-btn.is-open {
-  border-color: #ffb300;
-  background: #fff8e1;
-  cursor: default;
-  animation: m3-kit-pop 0.45s ease;
-}
-
-@keyframes m3-kit-pop {
-  0% { transform: scale(0.85); }
-  55% { transform: scale(1.12) rotate(-2deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-
-/* speech bubble */
-.mission3-firstaid__bubble {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 30%;
-  transform: translateX(-50%);
-  background: #fff;
-  border: 2px solid #7ac74f;
-  border-radius: 10px;
-  padding: 4px 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  animation: m3-bubble-wiggle 2.2s ease-in-out infinite;
-}
-
-.mission3-firstaid__bubble::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-top-color: #7ac74f;
-}
-
-@keyframes m3-bubble-wiggle {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-3px); }
-}
-
-/* step pills */
-.mission3-firstaid__pills {
+.m3-task__step-pills {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: none;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.mission3-firstaid__pill {
+.m3-task__step-pill {
   padding: 4px 12px;
   border-radius: 999px;
   background: #ffffff;
@@ -932,22 +1815,15 @@
   transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
-.mission3-firstaid__pill.is-current {
-  border-color: #ffb300;
-  color: #b26a00;
-  background: #fff8e1;
-}
-
-.mission3-firstaid__pill.is-done {
+.m3-task__step-pill.is-done {
   background: #e8f5e9;
   border-color: #2e7d32;
   color: #2e7d32;
 }
 
-.mission3-firstaid__pill.is-done::after { content: ' OK'; }
+.m3-task__step-pill.is-done::after { content: ' ✔'; }
 
-/* kit tray: 5 shuffled items, locked until opened */
-.mission3-firstaid__tray {
+.m3-task__tray {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
@@ -955,43 +1831,17 @@
   border-radius: 14px;
   background: #fff8e1;
   border: 3px dashed #ffb300;
-  flex: none;
+  max-width: 640px;
+  margin: 0 auto;
 }
 
-.mission3-firstaid__tray:not(.is-revealed) {
+.m3-task__tray:not(.is-revealed) {
   opacity: 0.35;
   filter: grayscale(0.9);
   pointer-events: none;
 }
 
-.mission3-firstaid__tray:not(.is-revealed) .mission3-firstaid__item {
-  visibility: hidden;
-}
-
-.mission3-firstaid__tray.is-revealed .mission3-firstaid__item {
-  animation: m3-tray-slide 0.4s ease backwards;
-}
-
-@keyframes m3-tray-slide {
-  from { opacity: 0; transform: translateY(10px) scale(0.92); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.mission3-firstaid__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 6px 4px;
-  border: 2px solid #e0e0e0;
-  border-radius: 12px;
-  background: #ffffff;
-  cursor: grab;
-  transition: transform 0.15s ease, border-color 0.1
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.mission3-firstaid__item {
+.m3-task__item {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1004,24 +1854,16 @@
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
-.mission3-firstaid__item img {
+.m3-task__item img {
   width: auto;
-  max-height: 44px;
+  max-height: 40px;
   max-width: 100%;
   object-fit: contain;
 }
 
-.mission3-firstaid__item:hover {
-  transform: translateY(-2px);
-  border-color: #7ac74f;
-}
+.m3-task__item:hover { transform: translateY(-2px); border-color: #7ac74f; }
 
-.mission3-firstaid__item:focus-visible {
-  outline: 3px solid #1b5e20;
-  outline-offset: 2px;
-}
-
-.mission3-firstaid__item.is-next {
+.m3-task__item.is-next {
   border-color: #ffb300;
   animation: m3-next-pulse 1.4s ease-in-out infinite;
 }
@@ -1031,7 +1873,7 @@
   50% { box-shadow: 0 0 0 8px rgba(255, 179, 0, 0.45); }
 }
 
-.mission3-firstaid__item.is-used {
+.m3-task__item.is-used {
   border-color: #2e7d32;
   background: #e8f5e9;
   opacity: 0.6;
@@ -1039,7 +1881,7 @@
   animation: none;
 }
 
-.mission3-firstaid__item.is-trap {
+.m3-task__item.is-trap {
   border-color: #dc2626;
   background: #ffebee;
   animation: m3-item-shake 0.4s ease;
@@ -1053,310 +1895,400 @@
   80% { transform: translateX(4px); }
 }
 
-.mission3-firstaid__item-label {
+.m3-task__item-label {
   font-size: 0.68rem;
   font-weight: 600;
   text-align: center;
   line-height: 1.2;
 }
 
-.mission3-firstaid__status {
-  text-align: center;
-  font-size: 0.85rem;
-  line-height: 1.35;
-  min-height: 2.4em;
-  margin: 0;
+.m3-task__next {
   flex: none;
+  margin-top: 4px;
 }
 
-/* victory row under the two columns */
-.mission3-firstaid__victory-slot {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: center;
+/* hidden until the task is actually completed */
+.m3-task__next--hidden {
+  visibility: hidden;
 }
 
-.mission3-firstaid__victory {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-radius: 16px;
-  background: #ffffff;
-  border: 3px solid #ffd54f;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-  animation: m3-victory-pop 0.45s ease;
+.m3-task__next--hidden.is-visible {
+  visibility: visible;
+  animation: m3-complete-pop 0.4s ease;
 }
 
-@keyframes m3-victory-pop {
-  0% { transform: scale(0.85); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+/* ---- Task 2: Cold-Out Ashes (full-stage smoldering scene) ---- */
+
+.m3-task__task--ashes { padding: 0; }
+
+/* full-stage smoldering firepit artwork */
+.m3-task__scene--ashes {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/img/chapters/chapter2/mission3-smoldering-ashes.png') center / cover no-repeat;
+  transition: filter 0.8s ease;
 }
 
-.mission3-firstaid__victory-title {
-  font-weight: 800;
-  font-size: 1.15rem;
-  color: #2e7d32;
+/* cooled-down scene: dim the embers slightly */
+.m3-task__scene--ashes.is-cooled { filter: saturate(0.7) brightness(0.92); }
+
+/* wet dark-ash overlay: dims the glowing embers as temp drops (0-100%) */
+.m3-task__scene--ashes::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 28, 26, 0.55);
+  opacity: calc(var(--ash-wet, 0%) / 100);
+  transition: opacity 0.3s linear;
+  pointer-events: none;
 }
 
-.mission3-firstaid__victory-actions {
-  display: flex;
-  gap: 10px;
+/* splash/steam particle layer anchored over the firepit */
+.m3-task__splash-layer {
+  position: absolute;
+  z-index: 11;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
-/* ------------------------------------------------------------------ */
-/* Chapter 2 hub (chapter-intro override for this chapter only)        */
-/* ------------------------------------------------------------------ */
-
-.ch2-hub {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 10px 16px 12px;
-  box-sizing: border-box;
-  height: 100vh;
-  overflow: hidden;
+.m3-task__splash-drop {
+  position: absolute;
+  bottom: 0;
+  font-size: 1.1rem;
+  transform: translate(-50%, 0);
+  animation: m3-drop-fly 0.8s ease-out forwards;
 }
 
-/* ---- top banner ---------------------------------------------------- */
-
-.ch2-hub__banner {
-  position: relative;
-  flex: none;
-  height: clamp(120px, 22vh, 190px);
-  border-radius: 18px;
-  background:
-    linear-gradient(180deg, rgba(255, 233, 199, 0.25), rgba(122, 199, 79, 0.35)),
-    url('/assets/img/chapters/chapter2/tapak-perkhemahan-safe.png') center 30% / cover no-repeat;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.16);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
+@keyframes m3-drop-fly {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(-50%, -70px) scale(1.15); opacity: 0; }
 }
 
-.ch2-hub__title {
-  margin: 0;
-  padding: 10px 18px;
-  width: 100%;
-  color: #fff;
-  font-size: 1.5rem;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.45));
+.m3-task__splash-ripple {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgba(120, 200, 250, 0.75);
+  border-radius: 50%;
+  animation: m3-ripple-grow 0.8s ease-out forwards;
 }
 
-/* ---- scout leader intro box ---------------------------------------- */
-
-.ch2-hub__intro {
-  flex: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  background: #fffdf5;
-  border: 2px solid #7ac74f;
-  border-radius: 14px;
-  padding: 10px 14px;
+@keyframes m3-ripple-grow {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
 }
 
-.ch2-hub__intro p {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.4;
-}
-
-.ch2-hub__mascot { font-size: 1.6rem; line-height: 1; }
-
-/* ---- learning summary pill ----------------------------------------- */
-
-.ch2-hub__learn {
-  flex: none;
-  margin: 0 auto;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: #fff8dc;
-  border: 2px solid #ffd54f;
-  font-size: 0.88rem;
-  line-height: 1.35;
-  text-align: center;
-  max-width: 760px;
-}
-
-/* ---- 3 mission progress nodes -------------------------------------- */
-
-.ch2-hub__missions {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 8px 4px;
-  list-style: none;
-  align-items: stretch;
-}
-
-.ch2-hub__node {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  text-align: center;
-  padding: 10px;
-  border-radius: 16px;
-  background: #ffffff;
-  border: 3px solid #e0e0e0;
-  transition: border-color 0.2s ease;
-}
-
-.ch2-hub__node.is-next {
-  border-color: #ffb300;
-  box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.22);
-}
-
-.ch2-hub__node.is-done {
-  border-color: #2e7d32;
-  background: #e8f5e9;
-}
-
-.ch2-hub__node-circle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.m3-task__splash-steam {
+  position: absolute;
+  bottom: 0;
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #eceff1;
-  border: 3px solid #b0bec5;
-  font-weight: 800;
-  font-size: 1.15rem;
-  color: #607d8b;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.65), transparent 70%);
+  transform: translateX(-50%);
+  animation: m3-steam-rise 1.3s ease-out forwards;
 }
 
-.ch2-hub__node.is-done .ch2-hub__node-circle {
-  background: #2e7d32;
-  border-color: #1b5e20;
-  color: #fff;
+@keyframes m3-steam-rise {
+  0% { transform: translateX(-50%) translateY(0) scale(0.5); opacity: 0.8; }
+  100% { transform: translateX(-50%) translateY(-80px) scale(1.4); opacity: 0; }
 }
 
-.ch2-hub__node.is-next .ch2-hub__node-circle {
-  background: #ffb300;
-  border-color: #b26a00;
-  color: #4e342e;
+/* steam wisp rising while stirring */
+.m3-task__steam {
+  position: absolute;
+  left: 50%;
+  bottom: 150px;
+  width: 60px;
+  height: 60px;
+  transform: translateX(-50%) scale(0.6);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.5), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.ch2-hub__node-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-  line-height: 1.25;
+.m3-task__hold-btn.is-holding ~ .m3-task__steam,
+.m3-task__ashes-dock:has(.is-holding) .m3-task__steam {
+  animation: m3-steam 1s ease-out infinite;
 }
 
-.ch2-hub__node-blurb {
-  font-size: 0.8rem;
-  color: #546e7a;
-  line-height: 1.3;
+@keyframes m3-steam {
+  0% { opacity: 0.5; transform: translateX(-50%) scale(0.5) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1.2) translateY(-40px); }
 }
 
-/* ---- bottom action bar: character prompt + big CTA ------------------ */
-
-.ch2-hub__actionbar {
-  flex: none;
+/* semi-transparent dark control dock along the bottom */
+.m3-task__ashes-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: #ffffff;
-  border: 3px solid #e0e0e0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.ch2-hub__character {
-  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 10px;
-  min-width: 0;
+  padding: 14px 16px 16px;
+  background: linear-gradient(180deg, rgba(15, 25, 20, 0) 0%, rgba(15, 25, 20, 0.72) 40%);
+  box-sizing: border-box;
 }
 
-.ch2-hub__char-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #e8f5e9;
-  border: 3px solid #7ac74f;
-  font-size: 1.7rem;
-  flex: none;
-}
+/* gauge on the dark dock */
+.m3-task__gauge { width: min(440px, 90%); }
 
-.ch2-hub__char-name {
-  font-weight: 800;
-  font-size: 1rem;
-  white-space: nowrap;
-}
-
-.ch2-hub__char-pill {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #fff8dc;
-  border: 2px solid #ffd54f;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.ch2-hub__cta {
-  flex: none;
-  font-size: 1.1rem;
-  padding: 14px 26px;
-  border-radius: 999px;
-}
-
-/* ---- replay affordances --------------------------------------------- */
-
-.ch2-hub__node--clickable {
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.ch2-hub__node--clickable:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
-}
-
-.ch2-hub__node--clickable:focus-visible {
-  outline: 3px solid #1b5e20;
-  outline-offset: 2px;
-}
-
-.ch2-hub__node-replay {
-  margin-top: 2px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #fff8dc;
-  border: 2px solid #ffd54f;
-  font-size: 0.72rem;
+.m3-task__gauge-label {
+  font-size: 0.8rem;
   font-weight: 700;
-  color: #8d6e00;
+  color: #e8f5e9;
+  white-space: nowrap;
 }
 
-.m1-detective__replay,
-.m2-adv__replay,
-.mission3-firstaid__replay {
-  margin-left: 8px;
+.m3-task__gauge-track {
+  flex: 1;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid #cfd8dc;
+  overflow: hidden;
 }
 
-.m2-adv__next-row {
-  display: flex;
-  justify-content: center;
+.m3-task__gauge-track-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.m3-task__gauge-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef5350, #ff7043, #ffb300);
+  transition: width 0.15s linear, background 0.4s ease;
+}
+
+.m3-task__gauge.is-cool .m3-task__gauge-fill {
+  background: linear-gradient(90deg, #4fc3f7, #1b88e0);
+}
+
+.m3-task__gauge-text {
+  min-width: 3.4em;
+  text-align: right;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #ffb3a7;
+  transition: color 0.4s ease;
+}
+
+.m3-task__gauge.is-cool .m3-task__gauge-text { color: #81d4fa; }
+
+/* hold button (Stir & Splash) */
+.m3-task__hold-btn {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  border: 3px solid #7ac74f;
+  background: #f1f8e9;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #33691e;
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.m3-task__hold-btn:hover { transform: scale(1.04); }
+
+.m3-task__hold-btn.is-holding {
+  transform: scale(0.96);
+  border-color: #4fc3f7;
+  background: #e3f2fd;
+  box-shadow: 0 0 0 6px rgba(79, 195, 247, 0.2);
+}
+
+.m3-task__hold-btn.is-solved {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+  pointer-events: none;
+}
+
+/* ---- Task 3: Secure Gear (full-stage packed campsite) ---- */
+
+.m3-task__task--gear { padding: 0; }
+
+.m3-task__scene--gear {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/img/chapters/chapter2/mission3-secure-gear.png') center / cover no-repeat;
+}
+
+/* subtle pulsing reddish rings over the rope lashing joints */
+.m3-task__knot {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid #e53935;
+  background: rgba(229, 57, 53, 0.16);
+  font-size: 1.4rem;
+  cursor: pointer;
+  z-index: 12;
+  animation: m3-knot-alert 1.2s ease-in-out infinite;
+  transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.m3-task__knot:hover { transform: translate(-50%, -50%) scale(1.08); }
+
+/* rope-tighten glow on tap */
+.m3-task__knot.is-tied {
+  border-color: #2e7d32;
+  background: rgba(46, 125, 50, 0.3);
+  box-shadow: 0 0 18px 6px rgba(122, 199, 79, 0.65);
+  animation: m3-knot-tied 0.45s ease;
+  cursor: default;
+}
+
+@keyframes m3-knot-alert {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(229, 57, 53, 0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(229, 57, 53, 0.4); }
+}
+
+@keyframes m3-knot-tied {
+  0% { transform: translate(-50%, -50%) scale(0.8); }
+  60% { transform: translate(-50%, -50%) scale(1.15); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ---- Chapter completion summary badge ---- */
+
+.m3-task__complete {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(520px, 84%);
+  padding: 22px 26px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 4px solid #ffd54f;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  animation: m3-complete-pop 0.4s ease;
+}
+
+@keyframes m3-complete-pop {
+  0% { transform: translate(-50%, -50%) scale(0.86); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.m3-task__complete-badge {
+  width: auto;
+  max-width: 140px;
+  max-height: 140px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(255, 179, 0, 0.45));
+  animation: m3-badge-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes m3-badge-glow {
+  from { transform: scale(1); opacity: 0.92; }
+  to { transform: scale(1.04); opacity: 1; }
+}
+  to { filter: drop-shadow(0 6px 16px rgba(255, 179, 0, 0.7)); }
+}
+
+.m3-task__complete-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #2e7d32;
+}
+
+.m3-task__complete-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #546e7a;
+}
+
+.m3-task__complete-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* Chapter 2 hub (chapter-intro override, shared classes + extras)     */
+/* Uses the same shared layout classes as Chapters 1/3/4               */
+/* (screen--chapter-intro-compact, narrator, roadmap-stop, etc.).      */
+/* Only chapter-specific extras are defined here.                      */
+/* ------------------------------------------------------------------ */
+
+/* Scout Leader artwork as the narrator mascot */
+.ch2-hub__mascot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.ch2-hub__mascot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* speaker label inside the bubble, like the narrator component's */
+.ch2-hub .bubble__speaker {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-c2, #2e7d32);
+  margin-bottom: 2px;
+}
+
+/* the hub flexes like the shared compact screen; keep everything above
+   the fold with the roadmap as the flexible middle */
+.ch2-hub {
+  flex: 1;
+  min-height: 0;
+}
+
+.ch2-hub .chapter-intro__roadmap {
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+}
+
+.ch2-hub .chapter-intro__cta {
+  flex: none;
+}
+
+/* replay affordance on completed nodes: dotted ring instead of a pill */
+.ch2-hub .roadmap-stop--done .roadmap-stop__num {
+  box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.3);
+}
+
+.ch2-hub .roadmap-stop--done:hover .roadmap-stop__num {
+  box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.55);
 }
 
 /* ---- Chapter 2 medal modal ------------------------------------------- */
@@ -1390,7 +2322,7 @@
   border: 4px solid #ffd54f;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
   text-align: center;
-  overflow: hidden; /* badge + text always fit, no clipping artefacts */
+  overflow: hidden;
   animation: ch2-modal-pop 0.3s ease;
 }
 
