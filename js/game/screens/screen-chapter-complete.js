@@ -17,7 +17,7 @@
 import { h } from '/js/game/core/dom.js';
 import { go } from '/js/game/core/router.js';
 import { getChapter, allChapters } from '/js/game/core/registry.js';
-import { getState, completeChapter, getChapterProgress, MASTER_BADGE } from '/js/game/core/state.js';
+import { getState, completeChapter, getChapterProgress, resetProgress, MASTER_BADGE } from '/js/game/core/state.js';
 import { narrator } from '/js/game/components/narrator.js';
 import { explorer } from '/js/game/components/explorer.js';
 import { topbar } from '/js/game/components/topbar.js';
@@ -83,125 +83,142 @@ export function renderChapterComplete({ chapterId } = {}) {
   },
     topbar({ title: `${ch.title} · Complete!`, backTo: 'chapters' }),
 
-    // the earned chapter badge: approved artwork in a styled frame
-    badgeImage
-      ? h('div', { class: 'completion-crest' },
-          h('img', {
-            class: 'completion-crest__img',
-            src: badgeImage,
-            alt: `${badgeName ?? 'Chapter'} badge`,
-            draggable: 'false',
-          })
-        )
-      : h('span', {
-          class: 'mascot completion-crest',
-          role: 'img',
-          'aria-label': badgeName ?? 'Chapter medal',
-        }, '🏅'),
-
-    h('h1', {}, 'You did it!'),
-    completionMessage
-      ? h('p', { class: 'menu-intro' }, completionMessage)
-      : h('p', { class: 'menu-intro' },
-          `${ch.title} is complete. ${cheerFor(state.characterId)}`
-    ),
-    badgeName
-      ? h('p', { class: 'completion-badge-name' },
-          h('strong', {}, `${badgeName} earned!`)
-        )
-      : null,
-
-    h('div', { class: 'completion-stats' },
-      h('div', { class: 'stat' },
-        h('span', { class: 'stat__value' }, String(missionsDone)),
-        h('span', { class: 'stat__label' }, 'Missions')
-      ),
-      h('div', { class: 'stat' },
-        h('span', { class: 'stat__value' }, String(fresh.stars)),
-        h('span', { class: 'stat__label' }, 'Stars')
-      ),
-      h('div', { class: 'stat' },
-        h('span', { class: 'stat__value' }, String(fresh.badges.length)),
-        h('span', { class: 'stat__label' }, 'Medals')
-      )
-    ),
-
-    // all four module badges; the Master Survivalist badge highlights
-    // once every chapter is completed
-    h('div', { class: 'completion-badges' },
-      allChapters().map((c) => {
-        const b = BADGES[c.id];
-        const name = c.completion?.badgeName ?? b?.name ?? c.title;
-        const image = c.badge?.src ?? b?.image ?? null;
-        const done = !!fresh.chapters[c.id]?.completed;
-        return h('div', {
-          class: `badge ${done ? '' : 'badge--locked'}`,
-          title: `${name} — ${done ? 'earned' : 'still to earn'}`,
-        },
-          image
-            ? h('img', {
-                class: 'badge__medal-img',
-                src: image,
-                alt: done ? `${name} badge earned` : `${name} badge, not yet earned`,
+    h('div', { class: 'completion-layout' },
+      h('div', { class: 'completion-col completion-col--left' },
+        // the earned chapter badge: approved artwork in a styled frame
+        badgeImage
+          ? h('div', { class: 'completion-crest' },
+              h('img', {
+                class: 'completion-crest__img',
+                src: badgeImage,
+                alt: `${badgeName ?? 'Chapter'} badge`,
                 draggable: 'false',
               })
-            : h('span', { class: 'badge__medal' }, done ? '🏅' : '🔒'),
-          h('span', { class: 'badge__label' }, name)
-        );
-      })
-    ),
+            )
+          : h('span', {
+              class: 'mascot completion-crest',
+              role: 'img',
+              'aria-label': badgeName ?? 'Chapter medal',
+            }, '🏅'),
 
-    // overall Master Survivalist badge (all chapters completed)
-    allDone || earnedMaster
-      ? h('div', { class: 'completion-master' },
-          h('img', {
-            class: 'completion-master__img',
-            src: MASTER_BADGE_IMAGE,
-            alt: 'Master Survivalist badge — all chapters completed',
-            draggable: 'false',
-          }),
-          h('p', { class: 'completion-master__label' },
-            h('strong', {}, 'Master Survivalist!'), ' All chapters completed!'
+        h('h1', {}, 'You did it!'),
+        completionMessage
+          ? h('p', { class: 'menu-intro' }, completionMessage)
+          : h('p', { class: 'menu-intro' },
+              `${ch.title} is complete. ${cheerFor(state.characterId)}`
+            ),
+        badgeName
+          ? h('p', { class: 'completion-badge-name' },
+              h('strong', {}, `${badgeName} earned!`)
+            )
+          : null,
+
+        h('div', { class: 'completion-stats' },
+          h('div', { class: 'stat' },
+            h('span', { class: 'stat__value' }, String(missionsDone)),
+            h('span', { class: 'stat__label' }, 'Missions')
+          ),
+          h('div', { class: 'stat' },
+            h('span', { class: 'stat__value' }, String(fresh.stars)),
+            h('span', { class: 'stat__label' }, 'Stars')
+          ),
+          h('div', { class: 'stat' },
+            h('span', { class: 'stat__value' }, String(fresh.badges.length)),
+            h('span', { class: 'stat__label' }, 'Medals')
           )
+        ),
+
+        narrator({
+          mascot: ch.narrator,
+          name: ch.narratorName,
+          text: 'Great job today! A new adventure is waiting!',
+        }),
+
+        h('div', { style: { display: 'flex', justifyContent: 'center' } },
+          explorer(fresh.characterId, { size: 96 })
         )
-      : null,
+      ),
 
-    narrator({
-      mascot: ch.narrator,
-      name: ch.narratorName,
-      text: 'Great job today! A new adventure is waiting!',
-    }),
-
-    h('div', { style: { display: 'flex', justifyContent: 'center' } },
-      explorer(fresh.characterId, { size: 110 })
-    ),
-
-    h('div', { class: 'screen__actions' },
-      nextChapter
-        ? h('button', {
-            class: 'btn btn--primary btn--big',
-            onclick: () => go('chapter-intro', { chapterId: nextChapter.id }),
-          }, `Next: ${nextChapter.title} ${nextChapter.icon} ▶`)
-        : h('button', {
-            class: 'btn btn--primary btn--big',
-            onclick: () => {
-              toast('You finished them all! 🏆');
-              confetti(120);
-              setTimeout(() => go('chapters'), 900);
+      h('div', { class: 'completion-col completion-col--right' },
+        // all four module badges on a tactile wooden board
+        h('div', { class: 'completion-badges completion-badges--wood-board' },
+          allChapters().map((c) => {
+            const b = BADGES[c.id];
+            const name = c.completion?.badgeName ?? b?.name ?? c.title;
+            const image = c.badge?.src ?? b?.image ?? null;
+            const done = !!fresh.chapters[c.id]?.completed;
+            return h('div', {
+              class: `badge ${done ? '' : 'badge--locked'}`,
+              title: `${name} — ${done ? 'earned' : 'still to earn'}`,
             },
-          }, 'You finished them all! 🏆')
-      ,
-      h('button', {
-        class: 'btn btn--big btn--play-again',
-        onclick: () => {
-          confetti(40);
-          go('mission', { chapterId, missionIndex: 0 });
-        },
-      }, 'Play again! 🔁'),
-      h('button', {
-        class: 'btn btn--secondary',
-        onclick: () => go('chapters'),
-      }, 'Back to the map')
+              image
+                ? h('img', {
+                    class: 'badge__medal-img',
+                    src: image,
+                    alt: done ? `${name} badge earned` : `${name} badge, not yet earned`,
+                    draggable: 'false',
+                  })
+                : h('span', { class: 'badge__medal' }, done ? '🏅' : '🔒'),
+              h('span', { class: 'badge__label' }, name)
+            );
+          })
+        ),
+
+        // overall Master Survivalist badge (all chapters completed)
+        allDone || earnedMaster
+          ? h('div', { class: 'completion-master' },
+              h('img', {
+                class: 'completion-master__img',
+                src: MASTER_BADGE_IMAGE,
+                alt: 'Master Survivalist badge — all chapters completed',
+                draggable: 'false',
+              }),
+              h('p', { class: 'completion-master__label' },
+                h('strong', {}, 'Master Survivalist!'), ' All chapters completed!'
+              )
+            )
+          : null,
+
+        h('div', { class: 'screen__actions' },
+          nextChapter
+            ? h('button', {
+                class: 'btn btn--primary btn--big',
+                onclick: () => go('chapter-intro', { chapterId: nextChapter.id }),
+              }, `Next: ${nextChapter.title} ${nextChapter.icon} ▶`)
+            : h('button', {
+                class: 'btn btn--primary btn--big',
+                onclick: () => {
+                  toast('You finished them all! 🏆');
+                  confetti(120);
+                  setTimeout(() => go('chapters'), 900);
+                },
+              }, 'You finished them all! 🏆'),
+
+          allDone || earnedMaster
+            ? h('button', {
+                class: 'btn btn--secondary',
+                onclick: () => {
+                  resetProgress();
+                  toast('Fresh adventure started! 🌱');
+                  go('menu');
+                },
+              }, 'Play new adventure 🔄')
+            : null,
+
+          h('button', {
+            class: 'btn btn--big btn--play-again',
+            onclick: () => {
+              confetti(40);
+              go('mission', { chapterId, missionIndex: 0 });
+            },
+          }, 'Play again! 🔁'),
+
+          h('button', {
+            class: 'btn btn--secondary',
+            onclick: () => go('chapters'),
+          }, 'Back to the map')
+        )
+      )
     )
   );
 }
