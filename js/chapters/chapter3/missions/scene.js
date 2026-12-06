@@ -11,6 +11,7 @@
 import { h } from '/js/game/core/dom.js';
 import { go, refresh } from '/js/game/core/router.js';
 import { getChapter } from '/js/game/core/registry.js';
+import { getChapterProgress } from '/js/game/core/state.js';
 import { SFX } from '/js/game/sfx.js';
 
 /**
@@ -114,27 +115,41 @@ export function storyIntro({ missionTitle, story, onStart }) {
 }
 
 /**
- * Centered on-top mission completion modal, rendered directly over
- * the active mission canvas (no scrolling). Three actions, ALL of
- * which first persist the mission completion + earned star via
- * onComplete (idempotent on replays):
- *   - Continue ▶   -> the next mission directly; on the chapter's
- *                     final mission, the chapter badge/medal screen
- *   - ↻ Play Again -> restart this mission with a fresh random draw
- *   - ← Back       -> back to the chapter's mission selection
+ * The shared FULL-SCREEN mission-complete view, matching the exact
+ * flow used by Chapters 1, 2 & 4:
+ *   - a wide cream card (min(860px, 92vw)) with a gold border, laid
+ *     out as a full-screen view (not a narrow in-stage overlay)
+ *   - top row: chapter mascot (🦜) beside the circular gold-rimmed
+ *     88px badge holding the big glowing golden star
+ *   - bold mission title, green "⭐ Mission complete!" subtitle,
+ *     quoted story reflection, and a "Next:" teaser line
+ *   - SIDE-BY-SIDE pill buttons: outlined "↻ Retry Mission" + solid
+ *     green "Continue ▶"
+ *   - the dark-green bottom star toast popup: "+1 ⭐ Star Earned!"
+ *     on first completion or "Replayed! ⭐ (star already earned)" on
+ *     replay (auto-dismisses)
+ *
+ * ALL buttons first persist the mission completion + earned star via
+ * onComplete (idempotent on replays). Continue then goes to the next
+ * mission — or, after the final mission, the chapter badge screen.
  *
  * @param {Object} opts
  * @param {string} opts.starLabel e.g. 'Jungle Navigator Star earned'
- * @param {string} opts.title e.g. 'Jungle Navigator Star!'
- * @param {string} opts.text one celebratory line
+ * @param {string} opts.title bold card title
+ * @param {string} opts.story quoted story reflection
+ * @param {string} opts.nextTeaser the "Next:" line
  * @param {string} opts.chapterId
  * @param {number} opts.missionIndex
  * @param {() => void} opts.onComplete persists the mission + star
- * @returns {HTMLElement} the modal overlay node
+ * @returns {HTMLElement} the full-screen completion view node
  */
-export function completionModal({ starLabel, title, text, chapterId, missionIndex, onComplete }) {
-  const missionCount = getChapter(chapterId)?.missions.length ?? 3;
-  const isLastMission = missionIndex + 1 >= missionCount;
+export function completionModal({ starLabel, title, story, nextTeaser, chapterId, missionIndex, onComplete }) {
+  const ch = getChapter(chapterId);
+  const missions = ch?.missions ?? [];
+  const isLastMission = missionIndex + 1 >= missions.length;
+  const nextMissionTitle = missions[missionIndex + 1]?.title ?? null;
+  // was this star already earned on an earlier run?
+  const replay = !!getChapterProgress(chapterId)?.missions[missionIndex];
 
   /** Record the star in state, then continue to the next stop. */
   const continueAndAdvance = () => {
@@ -149,39 +164,59 @@ export function completionModal({ starLabel, title, text, chapterId, missionInde
     }
   };
 
-  return h('div', { class: 'hr-modal' },
-    h('div', { class: 'hr-modal__card', role: 'dialog', 'aria-label': 'Mission complete' },
-      h('span', { class: 'hr-modal__star', role: 'img', 'aria-label': starLabel }, '⭐'),
+  // dark-green bottom star toast: first clear vs replay
+  const starToast = h('div', { class: 'hr-star-toast', role: 'status', 'aria-live': 'polite' },
+    replay ? 'Replayed! ⭐ (star already earned)' : '+1 ⭐ Star Earned!'
+  );
+  // auto-dismiss the toast like the shared toast component
+  setTimeout(() => starToast.remove(), 3200);
+
+  return h('div', { class: 'hr-full-complete' },
+    h('div', { class: 'hr-full-complete__card', role: 'dialog', 'aria-label': 'Mission complete' },
+      // top row: parrot mascot beside the gold-rimmed star badge
+      h('div', { class: 'hr-complete-card__head' },
+        h('span', {
+          class: 'hr-complete-card__mascot',
+          role: 'img',
+          'aria-label': ch?.narratorName ?? 'Guide',
+        }, ch?.narrator ?? '🦜'),
+        h('span', {
+          class: 'hr-complete-card__badge',
+          role: 'img',
+          'aria-label': starLabel,
+        }, '⭐')
+      ),
+
       h('h2', { class: 'hr-done__title' }, title),
-      h('p', { class: 'hr-done__text' }, text),
-      h('div', { class: 'hr-modal__actions' },
+      h('p', { class: 'hr-complete-card__subtitle' }, '⭐ Mission complete!'),
+      h('p', { class: 'hr-complete-card__story' }, `"${story}"`),
+      h('p', { class: 'hr-complete-card__next' },
+        h('small', {}, nextTeaser ?? (nextMissionTitle ? `Next: ${nextMissionTitle}!` : 'Next: your chapter badge awaits!'))
+      ),
+
+      // SIDE-BY-SIDE pill buttons: outlined Retry + solid green Continue
+      h('div', { class: 'hr-complete-card__actions' },
         h('button', {
-          class: 'btn btn--primary btn--big',
-          onclick: () => {
-            SFX.playPop();
-            continueAndAdvance();
-          },
-        }, isLastMission ? 'Continue ▶' : `Continue to Mission ${missionIndex + 2} ▶`),
-        h('button', {
-          class: 'btn btn--secondary',
+          class: 'btn btn--secondary btn--big',
           onclick: () => {
             SFX.playPop();
             // keep the star earned from this run before restarting
             onComplete?.();
             refresh({ chapterId, missionIndex });
           },
-        }, '↻ Play Again'),
+        }, '↻ Retry Mission'),
         h('button', {
-          class: 'btn btn--secondary',
+          class: 'btn btn--primary btn--big',
           onclick: () => {
-            SFX.playPop();
-            // keep the star earned from this run before leaving
-            onComplete?.();
-            go('chapter-intro', { chapterId });
+            SFX.playSuccess();
+            continueAndAdvance();
           },
-        }, '← Back')
+          // the chapter's final mission finishes the chapter
+        }, isLastMission ? 'Finish 🏆' : 'Continue ▶')
       )
-    )
+    ),
+    // dark-green bottom toast pill under the card's buttons
+    starToast
   );
 }
 

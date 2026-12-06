@@ -351,8 +351,9 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       root.replaceChildren(
         completionModal({
           starLabel: 'Jungle Navigator Star earned',
-          title: 'Jungle Navigator Star!',
-          text: 'You read every fork and found the waterfall!',
+          title: 'Trail Blazed to the Waterfall!',
+          story: 'You scouted every fork with your binoculars, chose the safe path each time, and followed the trail all the way to the Hidden Waterfall!',
+          nextTeaser: 'Next: the waterfall clearing — three hungry rainforest friends are waiting for their favourite foods! 🐾',
           chapterId,
           missionIndex,
           onComplete,

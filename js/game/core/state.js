@@ -34,6 +34,7 @@ function freshState() {
     },
     stars: 0,
     badges: [], // earned badge ids, e.g. 'chapter1-medal'
+    justCompletedChapter: null, // set when a chapter is newly completed
   };
 }
 
@@ -97,6 +98,28 @@ export function getChapterProgress(chapterId) {
   return state.chapters[chapterId] ?? null;
 }
 
+/** The newly-completed chapter awaiting a map trail animation (or null). */
+export function getJustCompletedChapter() {
+  return state.justCompletedChapter ?? null;
+}
+
+/** Clear the just-completed marker (after the trail has played). */
+export function clearJustCompletedChapter() {
+  if (state.justCompletedChapter == null) return;
+  state.justCompletedChapter = null;
+  save();
+}
+
+/**
+ * Debug/test helper: replay the world-map travel trail for a chapter
+ * on the next visit to the map (no progress side effects).
+ * @param {string} chapterId chapter whose trail should replay
+ */
+export function replayChapterTrail(chapterId) {
+  state.justCompletedChapter = chapterId;
+  save();
+}
+
 export function totalStars() {
   return state.stars;
 }
@@ -136,6 +159,10 @@ export function completeChapter(chapterId) {
     state.badges.push(badgeId);
     state.stars += 3; // chapter medal bonus
   }
+
+  // newly-completed marker for the world map's golden travel-trail
+  // animation; cleared once the animation has played
+  state.justCompletedChapter = chapterId;
 
   // linear unlocking: the next chapter opens up (all chapters already
   // start unlocked during dev; this stays as the release-time rule)

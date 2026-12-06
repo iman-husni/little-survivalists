@@ -20,7 +20,7 @@ import { stage } from '/js/game/components/stage.js';
 import { explorer } from '/js/game/components/explorer.js';
 import { topbar } from '/js/game/components/topbar.js';
 import { missionPaths } from '/js/game/components/mission-paths.js';
-import { toast, confetti } from '/js/game/components/feedback.js';
+import { confetti } from '/js/game/components/feedback.js';
 import { emit, Topics } from '/js/game/core/events.js';
 
 export function renderMission({ chapterId, missionIndex } = {}) {
@@ -71,7 +71,14 @@ export function renderMission({ chapterId, missionIndex } = {}) {
           },
         });
 
-  const screen = h('main', { class: 'screen screen--mission' },
+  // Chapter 3 hides the bottom scout explorer row during gameplay (the
+  // in-scene gameplay handles the scout's presence itself); the topbar
+  // avatar chip is unaffected.
+  const isChapter3 = ch.id === 'chapter3';
+
+  const screen = h('main', {
+    class: `screen screen--mission ${isChapter3 ? 'screen--mission--no-scout' : ''}`.trim(),
+  },
     // flat full-width top bar: all context (back + chapter · mission N/3)
     // and status (avatar + stars) live here — one header, no duplicates
     topbar({
@@ -96,9 +103,8 @@ export function renderMission({ chapterId, missionIndex } = {}) {
       stage(ch.scene, { alt: `${ch.title} environment` })
     ),
 
-    h('div', {
-      style: { display: 'flex', justifyContent: 'center', marginTop: '-30px', zIndex: '2', position: 'relative' },
-    },
+    // bottom scout explorer row — hidden for Chapter 3 via CSS
+    h('div', { class: 'mission-shell__scout-row' },
       explorer(getState().characterId, { size: 96, showName: false })
     ),
 
@@ -132,30 +138,15 @@ function onMissionComplete(chapterId, missionIndex, missionCount) {
   const alreadyDone = getChapterProgress(chapterId)?.missions[missionIndex];
   // ALWAYS record the mission + star in state (idempotent: replays
   // award nothing extra) so progress dots and the star counter are
-  // correct no matter which path finished the mission.
+  // correct no matter which path finished the mission. The star
+  // toast itself lives on the standardized completion card.
   completeMission(chapterId, missionIndex);
 
   if (alreadyDone) {
-    toast('Replayed! ⭐ (star already earned)');
     return { replayed: true };
   }
 
   emit(Topics.MissionCompleted, { chapterId, missionIndex });
   confetti(40);
-  toast('⭐ Mission complete!');
   return { replayed: false };
-}
-
-/**
- * Advance after the completion modal's Continue: next mission, or the
- * chapter badge/medal screen after the final mission. Mirrors the
- * flow Chapters 1 & 2 use (go('chapter-complete')).
- */
-function continueAfterComplete(chapterId, missionIndex, missionCount) {
-  if (missionIndex + 1 >= missionCount) {
-    // last mission done -> chapter badge / medal award screen
-    go('chapter-complete', { chapterId });
-  } else {
-    go('mission', { chapterId, missionIndex: missionIndex + 1 });
-  }
 }

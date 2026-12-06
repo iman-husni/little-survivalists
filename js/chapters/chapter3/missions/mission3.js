@@ -315,6 +315,10 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
         lockAnswers = false;
         const q = QUIZ[step];
 
+        // shuffle the answer options (Fisher–Yates) so the correct
+        // answer lands in a different button position each playthrough
+        const choices = shuffled(q.choices);
+
         // transient feedback line (✅ Correct! / ❌ Try again!)
         const feedback = h('p', { class: 'hr-quiz-feedback', role: 'status', 'aria-live': 'polite' });
 
@@ -323,7 +327,7 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
           h('p', { class: 'hr-check__step' }, `Step ${step + 1} of ${QUIZ.length}`),
           h('p', { class: 'hr-check__question' }, q.question),
           h('div', { class: 'hr-check__choices' },
-            q.choices.map((choice) =>
+            choices.map((choice) =>
               h('button', {
                 class: 'btn btn--primary hr-check__choice',
                 onclick: (e) => {
@@ -371,8 +375,9 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
       root.replaceChildren(
         completionModal({
           starLabel: 'Wildlife Discovery Star earned',
-          title: 'Wildlife Discovery Star!',
-          text: 'You fed every friend and learned their diets!',
+          title: 'Wildlife Friends Fed & Quizzed!',
+          story: 'You fed the Tapir, the Tiger and the Sun Bear their favourite foods, and proved your ranger knowledge in the diet quiz — Junior Forest Explorer material!',
+          nextTeaser: 'Next: your chapter badge — the Junior Forest Explorer Badge awaits! 🏅',
           chapterId,
           missionIndex,
           onComplete,

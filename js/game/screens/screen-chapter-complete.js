@@ -17,7 +17,7 @@
 import { h } from '/js/game/core/dom.js';
 import { go } from '/js/game/core/router.js';
 import { getChapter, allChapters } from '/js/game/core/registry.js';
-import { getState, completeChapter, getChapterProgress, resetProgress, MASTER_BADGE } from '/js/game/core/state.js';
+import { getState, completeChapter, getChapterProgress, resetProgress, replayChapterTrail, MASTER_BADGE } from '/js/game/core/state.js';
 import { narrator } from '/js/game/components/narrator.js';
 import { explorer } from '/js/game/components/explorer.js';
 import { topbar } from '/js/game/components/topbar.js';
@@ -183,7 +183,14 @@ export function renderChapterComplete({ chapterId } = {}) {
           nextChapter
             ? h('button', {
                 class: 'btn btn--primary btn--big',
-                onclick: () => go('chapter-intro', { chapterId: nextChapter.id }),
+                // NEVER jump into the next chapter directly: go to the
+                // world map and set the just-completed marker so the
+                // golden firefly trail animates along the sandy road
+                // to the next chapter's pin, which pops open unlocked
+                onclick: () => {
+                  replayChapterTrail(chapterId);
+                  go('chapters');
+                },
               }, `Next: ${nextChapter.title} ${nextChapter.icon} ▶`)
             : h('button', {
                 class: 'btn btn--primary btn--big',
@@ -215,6 +222,8 @@ export function renderChapterComplete({ chapterId } = {}) {
 
           h('button', {
             class: 'btn btn--secondary',
+            // the state's justCompletedChapter marker makes the world
+            // map play the golden travel-trail animation
             onclick: () => go('chapters'),
           }, 'Back to the map')
         )

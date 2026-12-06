@@ -367,8 +367,9 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
       root.replaceChildren(
         completionModal({
           starLabel: 'Clean Forest Star earned',
-          title: 'Clean Forest Star!',
-          text: 'You kept Hutan Rimba safe for every animal!',
+          title: 'Jungle All Cleaned Up!',
+          story: 'Every scrap sorted into the right bin and every mud spot washed away — the Hutan Rimba riverbank is spotless again, and the forest animals are safe!',
+          nextTeaser: 'Next: the jungle trail — read the fork signs and find the Hidden Waterfall! 🧭',
           chapterId,
           missionIndex,
           onComplete,

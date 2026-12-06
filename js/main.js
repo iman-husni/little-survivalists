@@ -8,11 +8,13 @@
 
 import { registerRoute, initRouter, go } from '/js/game/core/router.js';
 import { on, emit, Topics } from '/js/game/core/events.js';
-import { getState, resetProgress } from '/js/game/core/state.js';
+import { getState, resetProgress, replayChapterTrail } from '/js/game/core/state.js';
 import { clearFeedback } from '/js/game/components/feedback.js';
 
 // expose read-only state for shared components (topbar avatar)
 window.__lsGetState = getState;
+// debug/test hook: replay the world-map travel trail for a chapter
+window.__lsReplayChapterTrail = replayChapterTrail;
 
 /* ---- chapters (order = unlock order) ---- */
 import '/js/chapters/chapter1/chapter1.js';
@@ -47,6 +49,20 @@ window.addEventListener('keydown', (e) => {
   if (e.shiftKey && (e.key === 'R' || e.key === 'r') && e.altKey) {
     resetProgress();
     go('menu');
+  }
+});
+
+// debug shortcut for testers: Shift+T replays the map travel trail
+// for the first not-yet-completed chapter's PREDECESSOR (or chapter3)
+window.addEventListener('keydown', (e) => {
+  if (e.shiftKey && (e.key === 'T' || e.key === 't') && !e.altKey) {
+    const state = getState();
+    const order = ['chapter1', 'chapter2', 'chapter3'];
+    // pick the latest completed chapter with a successor, else chapter3
+    const lastDone = order.filter((id) => state.chapters[id]?.completed).pop();
+    const target = lastDone ?? 'chapter1';
+    replayChapterTrail(target);
+    go('chapters');
   }
 });
 

@@ -121,3 +121,54 @@ export const MAP_POINTS = {
   chapter3: { x: 172, y: 160 }, // Hutan Rimba
   chapter4: { x: 612, y: 128 }, // Dapur Rimba
 };
+
+/**
+ * Per-leg travel trail segments between ADJACENT chapter landmarks —
+ * the road walk the golden footstep animation follows:
+ *   Rumah Kita → Pekan Ceria → Tapak Perkhemahan → Hutan Rimba → Dapur Rimba
+ */
+export const SEGMENT_ROUTES = {
+  // Rumah Kita → Pekan Ceria (Chapter 1's walk)
+  'rumah-kita->chapter1': [
+    'M', 601, 348,
+    'C', 585, 336, 570, 330, 552, 322,
+    'C', 540, 316, 528, 310, 514, 302,
+    'L', 496, 291,
+    'C', 478, 280, 462, 266, 448, 250,
+    'C', 430, 230, 415, 210, 402, 192,
+    'C', 385, 170, 360, 160, 332, 156,
+    'C', 305, 152, 275, 158, 252, 172,
+    'C', 240, 179, 232, 188, 228, 198,
+    'L', 224, 206,
+  ].join(' '),
+  // Pekan Ceria → Tapak Perkhemahan (Chapter 2's walk)
+  'chapter1->chapter2': [
+    'M', 224, 206,
+    'C', 228, 196, 234, 186, 240, 179,
+    'C', 260, 165, 285, 158, 310, 160,
+    'C', 340, 162, 365, 172, 383, 190,
+    'C', 398, 205, 405, 218, 408, 232,
+    'C', 411, 244, 405, 254, 392, 258,
+    'L', 377, 254,
+  ].join(' '),
+  // Tapak Perkhemahan → Hutan Rimba (Chapter 3's walk)
+  'chapter2->chapter3': [
+    'M', 377, 254,
+    'C', 389, 252, 399, 244, 405, 218,
+    'C', 392, 196, 372, 180, 348, 168,
+    'C', 318, 153, 285, 142, 252, 140,
+    'C', 228, 138, 205, 142, 186, 152,
+    'L', 172, 160,
+  ].join(' '),
+  // Hutan Rimba → Dapur Rimba (Chapter 4's walk)
+  'chapter3->chapter4': [
+    'M', 172, 160,
+    'C', 205, 150, 240, 146, 270, 152,
+    'C', 300, 158, 330, 170, 358, 190,
+    'C', 390, 212, 400, 224, 408, 232,
+    'C', 425, 218, 448, 205, 472, 196,
+    'C', 498, 186, 522, 178, 545, 170,
+    'C', 570, 160, 590, 150, 604, 138,
+    'L', 612, 128,
+  ].join(' '),
+};
