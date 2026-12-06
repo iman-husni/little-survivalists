@@ -2,20 +2,26 @@
  * mission1.js — Chapter 3 · Mission 1: "Clean Up the Jungle"
  * Reward: Clean Forest Star
  *
- * Campsite rubbish drag-and-drop played INSIDE the campsite scene:
- * each playthrough draws 8 random rubbish emojis (at least 2 per
- * category) from an 18-item pool and scatters them at randomised
- * non-overlapping spots on the forest floor; 3 white rounded-square
- * bin cards line the bottom of the scene. Kids drag each piece of
- * rubbish into the matching bin (mouse, touch or pen). A wrong bin
- * gently snaps the item back with one encouraging sentence; sorting
- * all 8 completes the mission. Tapping an item also picks it up,
- * then tapping a bin sorts it — no dragging required.
+ * Two-stage campsite cleanup played INSIDE the campsite scene:
+ *
+ * Stage 1 — Rubbish sorting: each playthrough draws 8 random rubbish
+ * emojis (at least 2 per category) from an 18-item pool, scattered at
+ * randomised non-overlapping spots on the forest floor; 3 white
+ * rounded-square bin cards line the bottom. Drag or tap-to-pick then
+ * tap-a-bin; wrong bins snap back with one encouraging sentence. A
+ * streak badge counts consecutive right sorts.
+ *
+ * Stage 2 — "Leave No Trace" mud scrub: once all 8 items are sorted,
+ * 3 muddy spill spots appear near the tent and riverbank. The cursor
+ * becomes a 🌿 Leaf Sponge; each spot takes 3 taps, shrinking with a
+ * bubbly pop + sparkle burst, until the campsite is spotless and the
+ * star is awarded.
  */
 
 import { h } from '/js/game/core/dom.js';
 import { emit, Topics } from '/js/game/core/events.js';
-import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable } from './scene.js';
+import { SFX } from '/js/game/sfx.js';
+import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable, completionModal } from './scene.js';
 
 const SCENE_URL = '/assets/img/hutan-rimba/hutan-campsite-clean.jpg';
 
@@ -106,10 +112,19 @@ const BINS = [
   { id: 'other', label: 'Other rubbish', icon: '🗑️', color: 'var(--c-teal)', pos: '86%', hint: 'Balloons and batteries go in the rubbish bin!' },
 ];
 
+/** Stage 2: 3 muddy spill spots near the tent and riverbank. */
+const MUD_SPOTS = [
+  { left: '30%', top: '58%', label: 'Muddy spill near the tent' },
+  { left: '58%', top: '66%', label: 'Muddy puddle by the path' },
+  { left: '80%', top: '56%', label: 'Muddy splash by the riverbank' },
+];
+
 export function mission1({ chapterId, missionIndex, onComplete }) {
   let sortedCount = 0;
+  let streak = 0;        // consecutive right sorts
   let picked = null;      // item selected by tap (no-drag fallback)
   let pickedEl = null;
+  let checking = false;  // hazard mini-check open
 
   // per-playthrough random draw + randomised scatter positions
   const litter = drawLitter();
@@ -124,6 +139,28 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
 
     const speech = sceneSpeech('Drag the rubbish into the right bin!');
     overlay.append(speech);
+
+    // streak badge for consecutive right sorts
+    const streakBadge = h('span', {
+      class: 'hr-streak',
+      role: 'status',
+      'aria-label': 'Consecutive correct sorts',
+      hidden: true,
+    }, '🔥 Combo x2');
+    overlay.append(streakBadge);
+
+    function bumpStreak() {
+      streak += 1;
+      if (streak >= 2) {
+        streakBadge.hidden = false;
+        streakBadge.replaceChildren(`🔥 Combo x${streak}`);
+      }
+    }
+
+    function resetStreak() {
+      streak = 0;
+      streakBadge.hidden = true;
+    }
 
     for (const bin of BINS) {
       overlay.append(
@@ -140,7 +177,7 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
     }
 
     function binTapped(bin) {
-      if (!picked) return;
+      if (!picked || checking) return;
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: picked.bin === bin.id });
       attemptSort(picked, pickedEl, bin);
       picked = null;
@@ -155,8 +192,10 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
         style: { left: `${slot.left}%`, top: `${slot.top}%` },
         'aria-label': item.label,
         onclick: () => {
+          if (checking) return;
           // tap-to-pick: highlight the item, the bins open up
           emit(Topics.MissionStarted, { chapterId, missionIndex });
+          SFX.playPop();
           overlay.querySelectorAll('.hr-litter').forEach((b) => b.classList.remove('is-picked'));
           picked = item;
           pickedEl = el;
@@ -174,6 +213,7 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
         overlay,
         dropzones: () => [...overlay.querySelectorAll('.hr-bin')],
         onDrop: (dragged, zone) => {
+          if (checking) return;
           const draggedItem = litter.find((it) => it.label === dragged.getAttribute('aria-label'));
           if (!draggedItem) return;
           if (zone) {
@@ -194,31 +234,108 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
     });
 
     function attemptSort(item, el, bin) {
-      if (!el.isConnected) return; // already sorted
+      if (!el.isConnected || checking) return; // already sorted
       if (item.bin === bin.id) {
-        sortedCount += 1;
-        el.remove();
-        zoneFlash(bin);
-        const pop = h('div', { class: 'hr-pop' },
-          h('span', { class: 'hr-pop__emoji' }, item.icon),
-          h('p', { class: 'hr-pop__text' }, `${item.label} — ${bin.hint}`)
-        );
-        overlay.querySelector('.hr-pop')?.remove();
-        overlay.append(pop);
-        setTimeout(() => pop.remove(), 2600);
-        if (sortedCount === litter.length) {
-          say(speech, 'All clean! Clean Forest Star! ⭐');
-          setTimeout(() => {
-            overlay.remove();
-            finish();
-          }, 1700);
-        } else {
-          say(speech, `Great job! ${litter.length - sortedCount} more to go!`);
-        }
+        completeSort(item, el, bin);
       } else {
         // wrong bin: snap back with a gentle hint
+        SFX.playError();
+        resetStreak();
         say(speech, `Oops — ${item.label} doesn't go in ${bin.label.toLowerCase()}! Try again!`);
         wiggle(el);
+      }
+    }
+
+    function completeSort(item, el, bin) {
+      sortedCount += 1;
+      el.remove();
+      SFX.playSuccess();
+      bumpStreak();
+      zoneFlash(bin);
+      const pop = h('div', { class: 'hr-pop' },
+        h('span', { class: 'hr-pop__emoji' }, item.icon),
+        h('p', { class: 'hr-pop__text' }, `${item.label} — ${bin.hint}`)
+      );
+      overlay.querySelector('.hr-pop')?.remove();
+      overlay.append(pop);
+      setTimeout(() => pop.remove(), 2600);
+      if (sortedCount === litter.length) {
+        // stage 1 complete: start the mud scrub
+        setTimeout(startMudScrub, 1500);
+      } else {
+        say(speech, `Great job! ${litter.length - sortedCount} more to go!`);
+      }
+    }
+
+    /* --- Stage 2: "Leave No Trace" mud scrub ---------------------- */
+
+    /**
+     * Spawn 3 muddy spill spots, switch to the 🌿 Leaf Sponge cursor
+     * and prompt for 3 taps per spot. Each tap shrinks the stain with
+     * a bubbly pop + sparkle burst; all clean -> award the star.
+     */
+    function startMudScrub() {
+      checking = true; // block stage-1 interactions
+      let cleanedSpots = 0;
+
+      // hide the bins and the streak badge — the sorting is done
+      overlay.querySelectorAll('.hr-bin').forEach((b) => b.remove());
+      streakBadge.hidden = true;
+
+      // leaf-sponge cursor over the play field
+      overlay.classList.add('is-scrubbing');
+      say(speech, 'Almost done! Tap each muddy spot 3 times to scrub the campsite spotless! 🌿');
+
+      for (const spot of MUD_SPOTS) {
+        let tapsLeft = 3;
+        const el = h('button', {
+          class: 'hr-mud',
+          style: { left: spot.left, top: spot.top },
+          'aria-label': spot.label,
+          onclick: () => {
+            emit(Topics.MissionStarted, { chapterId, missionIndex });
+            tapsLeft -= 1;
+            SFX.playPop(); // bubbly water-scrub pop
+            sparkleBurst(el);
+            if (tapsLeft > 0) {
+              el.style.setProperty('--mud-scale', String(0.55 + 0.15 * tapsLeft));
+              say(speech, `Scrub-scrub! ${tapsLeft} more tap${tapsLeft > 1 ? 's' : ''} on this spot! 🧼`);
+              emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
+            } else {
+              el.remove();
+              cleanedSpots += 1;
+              SFX.playSuccess();
+              emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
+              if (cleanedSpots === MUD_SPOTS.length) {
+                overlay.classList.remove('is-scrubbing');
+                say(speech, 'Spotless! Clean Forest Star! ⭐');
+                setTimeout(() => {
+                  overlay.remove();
+                  finish();
+                }, 1400);
+              } else {
+                say(speech, `One mud spot clean — ${MUD_SPOTS.length - cleanedSpots} to go! 🌿`);
+              }
+            }
+          },
+        });
+        el.style.setProperty('--mud-scale', '1');
+        overlay.append(el);
+      }
+    }
+
+    /** Small sparkle burst at a scrubbed element. */
+    function sparkleBurst(el) {
+      const rect = el.getBoundingClientRect();
+      const overlayRect = overlay.getBoundingClientRect();
+      for (let i = 0; i < 5; i++) {
+        const s = h('span', { class: 'hr-sparkle hr-scrub-bubble', 'aria-hidden': 'true' },
+          Math.random() < 0.5 ? '✨' : '🫧');
+        s.style.left = `${rect.left - overlayRect.left + rect.width / 2 + (Math.random() * 60 - 30)}px`;
+        s.style.top = `${rect.top - overlayRect.top + rect.height / 2 + (Math.random() * 30 - 40)}px`;
+        s.style.fontSize = `${14 + Math.random() * 14}px`;
+        overlay.append(s);
+        setTimeout(() => s.remove(), 900);
       }
     }
 
@@ -231,13 +348,16 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
     }
 
     function finish() {
+      SFX.playFanfare();
       root.replaceChildren(
-        h('div', { class: 'hr-done' },
-          h('span', { class: 'hr-done__star', role: 'img', 'aria-label': 'Clean Forest Star earned' }, '⭐'),
-          h('h2', { class: 'hr-done__title' }, 'Clean Forest Star!'),
-          h('p', { class: 'hr-done__text' }, 'You kept Hutan Rimba safe for every animal!'),
-          h('button', { class: 'btn btn--primary btn--big', onclick: () => onComplete() }, 'Continue ▶')
-        )
+        completionModal({
+          starLabel: 'Clean Forest Star earned',
+          title: 'Clean Forest Star!',
+          text: 'You kept Hutan Rimba safe for every animal!',
+          chapterId,
+          missionIndex,
+          onComplete,
+        })
       );
     }
   });

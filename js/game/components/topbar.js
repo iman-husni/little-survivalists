@@ -7,6 +7,7 @@ import { h } from '/js/game/core/dom.js';
 import { go } from '/js/game/core/router.js';
 import { totalStars } from '/js/game/core/state.js';
 import { getCharacter } from '/js/game/components/characters.js';
+import { SFX } from '/js/game/sfx.js';
 
 /**
  * @param {Object} opts
@@ -41,7 +42,21 @@ export function topbar({ title, backTo = null, backParams = null, showCharacter 
         h('span', { 'aria-hidden': 'true' }, '⭐'),
         h('span', {}, String(totalStars())),
         h('span', { class: 'sr-only' }, 'stars earned')
-      )
+      ),
+      // mute toggle for the synthesized game sounds
+      h('button', {
+        class: 'btn btn--icon topbar__mute',
+        type: 'button',
+        title: SFX.isMuted() ? 'Unmute sounds' : 'Mute sounds',
+        'aria-label': 'Toggle sound',
+        'aria-pressed': String(SFX.isMuted()),
+        onclick: (e) => {
+          const nowMuted = SFX.toggleMute();
+          e.currentTarget.replaceChildren(nowMuted ? '🔇' : '🔊');
+          e.currentTarget.title = nowMuted ? 'Unmute sounds' : 'Mute sounds';
+          if (!nowMuted) SFX.playPop();
+        },
+      }, SFX.isMuted() ? '🔇' : '🔊')
     )
   );
 }

@@ -9,6 +9,9 @@
  */
 
 import { h } from '/js/game/core/dom.js';
+import { go, refresh } from '/js/game/core/router.js';
+import { getChapter } from '/js/game/core/registry.js';
+import { SFX } from '/js/game/sfx.js';
 
 /**
  * Run `callback` once `root` has been attached to the document (the
@@ -57,9 +60,11 @@ export function sceneSpeech(text) {
   );
 }
 
-/** Update the speech bubble text in place. */
-export function say(speechEl, text) {
-  speechEl?.querySelector('.hr-speech__text')?.replaceChildren(text);
+/** Update the speech bubble text in place; `danger` styles it red. */
+export function say(speechEl, text, danger = false) {
+  const txt = speechEl?.querySelector('.hr-speech__text');
+  txt?.replaceChildren(text);
+  txt?.classList.toggle('is-danger', !!danger);
 }
 
 /** Short zoom pulse that conveys moving to the next landmark. */
@@ -75,6 +80,59 @@ export function wiggle(el) {
   void el.offsetWidth;
   el.classList.add('is-wrong');
   setTimeout(() => el.classList.remove('is-wrong'), 700);
+}
+
+/**
+ * Centered on-top mission completion modal, rendered directly over
+ * the active mission canvas (no scrolling). Three actions:
+ *   - Continue ▶   -> the next mission directly (or the chapter flow
+ *                     when this was the chapter's final mission)
+ *   - ↻ Play Again -> restart this mission with a fresh random draw
+ *   - ← Back       -> back to the chapter's mission selection
+ *
+ * @param {Object} opts
+ * @param {string} opts.starLabel e.g. 'Jungle Navigator Star earned'
+ * @param {string} opts.title e.g. 'Jungle Navigator Star!'
+ * @param {string} opts.text one celebratory line
+ * @param {string} opts.chapterId
+ * @param {number} opts.missionIndex
+ * @param {() => void} opts.onComplete advances the game flow
+ * @returns {HTMLElement} the modal overlay node
+ */
+export function completionModal({ starLabel, title, text, chapterId, missionIndex, onComplete }) {
+  const missionCount = getChapter(chapterId)?.missions.length ?? 3;
+  const isLastMission = missionIndex + 1 >= missionCount;
+
+  return h('div', { class: 'hr-modal' },
+    h('div', { class: 'hr-modal__card', role: 'dialog', 'aria-label': 'Mission complete' },
+      h('span', { class: 'hr-done__star', role: 'img', 'aria-label': starLabel }, '⭐'),
+      h('h2', { class: 'hr-done__title' }, title),
+      h('p', { class: 'hr-done__text' }, text),
+      h('div', { class: 'hr-modal__actions' },
+        h('button', {
+          class: 'btn btn--primary btn--big',
+          onclick: () => {
+            SFX.playPop();
+            if (isLastMission) {
+              // final mission: hand off to the chapter flow
+              onComplete();
+            } else {
+              // jump straight into the next mission
+              go('mission', { chapterId, missionIndex: missionIndex + 1 });
+            }
+          },
+        }, isLastMission ? 'Continue ▶' : `Continue to Mission ${missionIndex + 2} ▶`),
+        h('button', {
+          class: 'btn btn--secondary',
+          onclick: () => { SFX.playPop(); refresh({ chapterId, missionIndex }); },
+        }, '↻ Play Again'),
+        h('button', {
+          class: 'btn btn--secondary',
+          onclick: () => { SFX.playPop(); go('chapter-intro', { chapterId }); },
+        }, '← Back')
+      )
+    )
+  );
 }
 
 /**
