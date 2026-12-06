@@ -28,6 +28,10 @@ export function renderChapterComplete({ chapterId } = {}) {
   const progress = getChapterProgress(chapterId);
   const missionsDone = progress ? progress.missions.filter(Boolean).length : 0;
 
+  // Optional chapter-specific celebration (badge name + message);
+  // chapters without one keep the generic completion copy.
+  const completion = ch.completion ?? null;
+
   // Award chapter completion on first visit to this screen.
   completeChapter(chapterId);
   confetti(80);
@@ -47,13 +51,20 @@ export function renderChapterComplete({ chapterId } = {}) {
     h('span', {
       class: 'mascot completion-crest',
       role: 'img',
-      'aria-label': 'Chapter medal',
+      'aria-label': completion ? completion.badgeName : 'Chapter medal',
     }, '🏅'),
 
     h('h1', {}, 'You did it!'),
-    h('p', { class: 'menu-intro' },
-      `${ch.title} is complete. ${cheerFor(state.characterId)}`
-    ),
+    completion
+      ? h('p', { class: 'menu-intro' }, completion.message)
+      : h('p', { class: 'menu-intro' },
+          `${ch.title} is complete. ${cheerFor(state.characterId)}`
+        ),
+    completion
+      ? h('p', { class: 'completion-badge-name' },
+          h('strong', {}, `🏅 ${completion.badgeName} earned!`)
+        )
+      : null,
 
     h('div', { class: 'completion-stats' },
       h('div', { class: 'stat' },
@@ -107,6 +118,13 @@ export function renderChapterComplete({ chapterId } = {}) {
             },
           }, 'You finished them all! 🏆')
       ,
+      h('button', {
+        class: 'btn btn--big btn--play-again',
+        onclick: () => {
+          confetti(40);
+          go('mission', { chapterId, missionIndex: 0 });
+        },
+      }, 'Play again! 🔁'),
       h('button', {
         class: 'btn btn--secondary',
         onclick: () => go('chapters'),

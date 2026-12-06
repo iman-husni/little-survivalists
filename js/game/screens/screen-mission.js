@@ -23,39 +23,43 @@ import { missionPaths } from '/js/game/components/mission-paths.js';
 import { toast, confetti } from '/js/game/components/feedback.js';
 import { emit, Topics } from '/js/game/core/events.js';
 
-export function renderMission({ chapterId, missionIndex = 0 } = {}) {
-  const ch = getChapter(chapterId);
+export function renderMission({ chapterId, missionIndex } = {}) {
+  // safe fallback: direct/reloaded #/mission with empty route params
+  // lands on Mission 1 of Pekan Ceria instead of the error screen
+  const ch = getChapter(chapterId) ?? getChapter('chapter1');
   if (!ch) return fallbackScreen();
 
   const missionCount = ch.missions.length;
-  if (missionIndex < 0 || missionIndex >= missionCount) {
-    return fallbackScreen();
+  let index = Number.isInteger(missionIndex) ? missionIndex : 0;
+  if (index < 0 || index >= missionCount) {
+    index = 0;
   }
 
-  const progress = getChapterProgress(chapterId);
+  const progress = getChapterProgress(ch.id);
 
   // Already completed missions can be replayed freely (no re-award).
-  const mission = ch.missions[missionIndex] ?? {};
-  const missionTitle = mission.title ?? `Mystery Mission ${missionIndex + 1}`;
+  const mission = ch.missions[index] ?? {};
+  const missionTitle = mission.title ?? `Mystery Mission ${index + 1}`;
 
   const body =
     typeof mission.render === 'function'
       ? mission.render({
-          chapterId,
-          missionIndex,
-          onComplete: () => onMissionComplete(chapterId, missionIndex, missionCount),
+          chapterId: ch.id,
+          missionIndex: index,
+          onComplete: () => onMissionComplete(ch.id, index, missionCount),
         })
       : missionPaths({
-          chapterId,
-          missionIndex,
+          chapterId: ch.id,
+          missionIndex: index,
           missionTitle,
-          onComplete: () => onMissionComplete(chapterId, missionIndex, missionCount),
+          onComplete: () => onMissionComplete(ch.id, index, missionCount),
         });
 
   return h('main', { class: 'screen screen--mission' },
     topbar({
-      title: `${ch.title} · Mission ${missionIndex + 1}/${missionCount}`,
+      title: `${ch.title} · Mission ${index + 1}/${missionCount}`,
       backTo: 'chapter-intro',
+      backParams: { chapterId: ch.id },
     }),
 
     h('header', { class: 'mission-shell__head' },
@@ -63,7 +67,7 @@ export function renderMission({ chapterId, missionIndex = 0 } = {}) {
       h('ul', { class: 'mission-dots', 'aria-label': 'Mission progress' },
         ch.missions.map((_, i) =>
           h('li', {
-            class: progress?.missions[i] ? 'is-done' : i === missionIndex ? 'is-current' : '',
+            class: progress?.missions[i] ? 'is-done' : i === index ? 'is-current' : '',
           })
         )
       )
@@ -86,7 +90,7 @@ export function renderMission({ chapterId, missionIndex = 0 } = {}) {
     return h('main', { class: 'screen screen--mission' },
       topbar({ title: 'Mission', backTo: 'chapters' }),
       h('p', {}, 'Oops! Let\'s pick another one!'),
-      h('button', { class: 'btn btn--primary', onclick: () => go('chapters') }, 'Back to chapters')
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => go('chapters') }, 'Back to the map')
     );
   }
 }
