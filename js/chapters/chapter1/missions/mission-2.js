@@ -2,19 +2,25 @@
  * mission-2.js — Pekan Ceria · Mission 2: "Needs or Wants?"
  *
  * Gameplay:
- *   - Draws a shuffled round of 4 items (2 needs + 2 wants from an
- *     expanded pool with theme variety), avoiding exact round repeats.
- *   - ONE spotlight card at a time ("SORT THIS ITEM"). Players can
- *     SWIPE/DRAG LEFT (WANT, gold) or RIGHT (NEED, forest), or tap/drop
- *     onto the WANT / NEED baskets below.
- *   - Short swipes spring back with no penalty; wrong sorts wobble
- *     gently with encouraging retry guidance; right sorts fly off and
- *     advance progress -> confetti + "Good job!" bubble message ->
- *     onComplete() after 4 items.
+ *   - Draws a shuffled 4-item round (2 Needs + 2 Wants) from an 8-item
+ *     pool, avoiding repeating the immediately preceding round order.
+ *   - Tap/click WANT or NEED, or drag-swipe the spotlight card
+ *     LEFT = WANT (amber) / RIGHT = NEED (green).
+ *   - Wrong choice: card wobbles/springs back with encouraging retry
+ *     guidance; progress stays unchanged.
+ *   - Right choice: card animates out, reason shows in the character
+ *     bubble, progress advances; after all 4 items -> confetti +
+ *     "Good job!" message + "↺" & "Next Mission ▶" buttons -> Mission 3.
+ *   - "Next Mission ▶" always guides to Mission 3 regardless of star state.
+ *   - Players can keep tapping/playing even after earning the star.
  *
  * Layout & Styling:
- *   - Anchors inside .screen--mission .stage so the Pekan Ceria
- *     picture acts as the background and gameplay sits IN FRONT of it.
+ *   - Anchors .m2 directly IN FRONT OF screen-mission's .stage image
+ *     (picture = back, .m2-art-overlay = soft veil, .m2-content = front)
+ *     without duplicating the Pekan Ceria image or editing
+ *     screen-mission.js.
+ *   - Adopts the shell's existing character element into the portrait
+ *     frame with clear face framing.
  *   - Styles are injected at runtime under .m2-*.
  */
 
@@ -22,11 +28,92 @@ import { h } from '/js/game/core/dom.js';
 import { getState } from '/js/game/core/state.js';
 import { explorer } from '/js/game/components/explorer.js';
 import * as feedbackComp from '/js/game/components/feedback.js';
-import { waterBottleSvg, renderIcon } from './mission-1.js';
+
+let routerGo = null;
+import('/js/game/core/router.js')
+  .then((mod) => {
+    if (typeof mod?.go === 'function') routerGo = mod.go;
+  })
+  .catch(() => {});
+
+function navigateToMission3(onComplete) {
+  let calledOnComplete = false;
+  if (typeof onComplete === 'function') {
+    calledOnComplete = true;
+    try {
+      onComplete({ chapterId: 'chapter1', missionIndex: 2, nextMissionIndex: 2 });
+    } catch (_) {}
+  }
+
+  const beforeHref = window.location.href;
+
+  const forceMission3 = () => {
+    if (window.location.href !== beforeHref) return;
+    if (typeof routerGo === 'function') {
+      try {
+        routerGo('mission', { chapterId: 'chapter1', missionIndex: 2 });
+        return;
+      } catch (_) {}
+    }
+    if (window.location.hash && /missionIndex=\d+/.test(window.location.hash)) {
+      window.location.hash = window.location.hash.replace(/missionIndex=\d+/, 'missionIndex=2');
+      return;
+    }
+    if (window.location.hash) {
+      const sep = window.location.hash.includes('?') ? '&' : '?';
+      window.location.hash = `${window.location.hash}${sep}chapterId=chapter1&missionIndex=2`;
+    } else {
+      window.location.hash = '#/mission?chapterId=chapter1&missionIndex=2';
+    }
+  };
+
+  if (!calledOnComplete) {
+    forceMission3();
+  } else {
+    setTimeout(forceMission3, 80);
+  }
+}
 
 /* ------------------------------------------------------------------ */
-/* Celebration & item pool data                                       */
+/* Custom icon & celebration helpers                                  */
 /* ------------------------------------------------------------------ */
+
+export function waterBottleSvg(className = 'm2-bottle-svg') {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+
+  svg.innerHTML = `
+    <rect x="24" y="3" width="16" height="8" rx="2.5"
+      fill="#ef4444" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M25 11 L15 21 L15 26 L49 26 L49 21 L39 11 Z"
+      fill="#8fe3ff" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="23,21 28,15 32,15 26,21" fill="#ffffff" opacity="0.85"/>
+    <rect x="15" y="26" width="34" height="11" rx="3"
+      fill="#7dd3fc" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="15" y="37" width="34" height="7" rx="3"
+      fill="#38bdf8" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="15" y="44" width="34" height="7" rx="3"
+      fill="#7dd3fc" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M15 51 L49 51 L49 57 C49 59.5 47 61 44.5 61 L19.5 61 C17 61 15 59.5 15 57 Z"
+      fill="#1ea7fd" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="33" y="39" width="3.5" height="3.5" fill="#ffffff"/>
+    <rect x="33" y="46" width="3.5" height="3.5" fill="#ffffff"/>
+    <rect x="33" y="53" width="3.5" height="3.5" fill="#ffffff"/>
+  `;
+  return svg;
+}
+
+function renderIcon(icon, className) {
+  if (typeof icon === 'function') {
+    const el = icon(className);
+    if (className) el.classList.add(className);
+    return el;
+  }
+  return h('span', { class: className, 'aria-hidden': 'true' }, icon);
+}
 
 function triggerConfetti(count = 60) {
   if (typeof feedbackComp?.confetti === 'function') {
@@ -63,48 +150,27 @@ function triggerConfetti(count = 60) {
   }
 }
 
-const THEMES = [
-  { id: 'adventure', label: '🎒 Day Trip' },
-  { id: 'rainy', label: '🌧️ Rainy Day' },
-  { id: 'sunny', label: '☀️ Sunny Outing' },
-];
+/* ------------------------------------------------------------------ */
+/* Item pool & round builder                                          */
+/* ------------------------------------------------------------------ */
 
 const WATER_BOTTLE_ICON = (cls) => waterBottleSvg(cls || 'm2-bottle-svg');
 
-const POOL = {
-  need: [
-    { id: 'water', label: 'Water bottle', icon: WATER_BOTTLE_ICON, why: 'Water keeps us healthy and strong on a hot day!' },
-    { id: 'rice', label: 'Rice', icon: '🍚', why: 'Food gives us energy to play all day!' },
-    { id: 'fruit', label: 'Fruit', icon: '🍎', why: 'Fruit keeps our bodies strong and healthy!' },
-    { id: 'raincoat', label: 'Raincoat', icon: '🧥', why: 'A raincoat keeps us dry and safe in the rain!' },
-    { id: 'bandage', label: 'Plaster', icon: '🩹', why: 'A plaster helps protect a small scrape or cut!' },
-    { id: 'bread', label: 'Bread', icon: '🍞', why: 'Bread is a steady food that helps keep us full!' },
-  ],
-  want: [
-    { id: 'toy', label: 'Toy car', icon: '🚗', why: 'Toys are fun, but we can play without them!' },
-    { id: 'chocolate', label: 'Chocolate', icon: '🍫', why: 'Chocolate is yummy, but it is a treat, not a need!' },
-    { id: 'balloon', label: 'Balloon', icon: '🎈', why: 'A balloon is fun, but we do not need it to stay safe!' },
-    { id: 'stickers', label: 'Stickers', icon: '✨', why: 'Stickers are pretty, but they are just for fun!' },
-    { id: 'icecream', label: 'Ice cream', icon: '🍦', why: 'Ice cream is a sweet treat, not a daily need!' },
-    { id: 'gamepad', label: 'Game pad', icon: '🎮', why: 'Games are fun extras, not something we need!' },
-  ],
-};
+const NEEDS_POOL = [
+  { id: 'water', label: 'Water bottle', icon: WATER_BOTTLE_ICON, disk: '#DCEEFF', category: 'need', reason: 'Water keeps our body cool and healthy!' },
+  { id: 'rice', label: 'Rice', icon: '🍚', disk: '#FFF3D1', category: 'need', reason: 'Healthy food gives us energy to explore!' },
+  { id: 'fruit', label: 'Fruit', icon: '🍎', disk: '#FFE0DC', category: 'need', reason: 'Fresh fruit helps keep us strong and healthy!' },
+  { id: 'raincoat', label: 'Raincoat', icon: '🧥', disk: '#DCE4FF', category: 'need', reason: 'A raincoat helps keep us dry and safe!' },
+];
 
-let lastRoundSig = null;
+const WANTS_POOL = [
+  { id: 'toy', label: 'Toy car', icon: '🚗', disk: '#FFE8B8', category: 'want', reason: 'A toy is fun to play with, not a must-have need.' },
+  { id: 'chocolate', label: 'Chocolate', icon: '🍫', disk: '#F7E1C8', category: 'want', reason: 'Chocolate is a sweet treat, not a basic need.' },
+  { id: 'balloon', label: 'Balloon', icon: '🎈', disk: '#FFDCE5', category: 'want', reason: 'A balloon is a fun extra, not essential right now.' },
+  { id: 'stickers', label: 'Stickers', icon: '✨', disk: '#FFF4C7', category: 'want', reason: 'Stickers are fun extras, not needed to stay safe!' },
+];
 
-function pickRound() {
-  const theme = THEMES[Math.floor(Math.random() * THEMES.length)];
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const needs = shuffle([...POOL.need]).slice(0, 2);
-    const wants = shuffle([...POOL.want]).slice(0, 2);
-    const items = shuffle([...needs, ...wants]);
-    const sig = `${theme.id}:${items.map((r) => r.id).join(',')}`;
-    if (sig !== lastRoundSig || attempt === 7) {
-      lastRoundSig = sig;
-      return { theme, items };
-    }
-  }
-}
+let lastRoundSignature = '';
 
 function shuffle(arr) {
   const a = [...arr];
@@ -115,6 +181,20 @@ function shuffle(arr) {
   return a;
 }
 
+function pickRound() {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const chosenNeeds = shuffle(NEEDS_POOL).slice(0, 2);
+    const chosenWants = shuffle(WANTS_POOL).slice(0, 2);
+    const round = shuffle([...chosenNeeds, ...chosenWants]);
+    const sig = round.map((item) => item.id).join(',');
+    if (sig !== lastRoundSignature || attempt === 5) {
+      lastRoundSignature = sig;
+      return round;
+    }
+  }
+  return shuffle([...NEEDS_POOL.slice(0, 2), ...WANTS_POOL.slice(0, 2)]);
+}
+
 /* ------------------------------------------------------------------ */
 /* Render                                                              */
 /* ------------------------------------------------------------------ */
@@ -122,253 +202,290 @@ function shuffle(arr) {
 export function render({ onComplete } = {}) {
   ensureStyles();
 
-  const { theme, items: round } = pickRound();
-  let index = 0;
-  let finished = false;
-  let busy = false;
+  const round = pickRound();
+  let currentIndex = 0;
+  let completedCelebrated = false;
+  let transitioning = false;
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const progressText = h('span', { class: 'm2-progress__badge' }, `1 of ${round.length}`);
+  const progressFill = h('span', {
+    class: 'm2-progress__fill',
+    style: { width: `${(1 / round.length) * 100}%` },
+  });
 
-  /* --- progress counter --------------------------------------------- */
+  const stampBadge = h('span', { class: 'm2-card__stamp', 'aria-hidden': 'true' }, '');
+  const cardDisk = h('div', {
+    class: 'm2-card__disk',
+    style: { backgroundColor: round[0].disk },
+  }, renderIcon(round[0].icon, 'm2-card__icon'));
+  const cardLabel = h('div', { class: 'm2-card__label' }, round[0].label);
 
-  const counter = h('span', { class: 'm2-progress__count' }, `1 of ${round.length}`);
-
-  /* --- calmer spotlight card ---------------------------------------- */
-
-  const itemIconSlot = h('div', { class: 'm2-item__medallion', 'aria-hidden': 'true' },
-    renderIcon(round[0].icon, 'm2-item__icon')
-  );
-  const itemLabel = h('span', { class: 'm2-item__label' }, round[0].label);
-  const stamp = h('span', { class: 'm2-item__stamp', 'aria-hidden': 'true' }, '');
-
-  const card = h('div', {
-    class: 'm2-item',
-    role: 'img',
-    'aria-label': round[0].label,
+  const spotlightCard = h('div', {
+    class: 'm2-card',
+    role: 'group',
+    'aria-label': `Sort item: ${round[0].label}`,
   },
-    h('span', { class: 'm2-item__tag' }, 'SORT THIS ITEM'),
-    stamp,
-    itemIconSlot,
-    itemLabel,
+    h('div', { class: 'm2-card__tag' }, 'SORT THIS ITEM'),
+    stampBadge,
+    cardDisk,
+    cardLabel,
   );
 
-  /* --- direction indicators + spotlight stage --------------------- */
+  const wantArrow = h('span', { class: 'm2-dir-pill m2-dir-pill--want', 'aria-hidden': 'true' }, '⬅️ WANT');
+  const needArrow = h('span', { class: 'm2-dir-pill m2-dir-pill--need', 'aria-hidden': 'true' }, 'NEED ➡️');
 
-  const leftArrow = h('span', { class: 'm2-arrow m2-arrow--left', 'aria-hidden': 'true' }, '← WANT');
-  const rightArrow = h('span', { class: 'm2-arrow m2-arrow--right', 'aria-hidden': 'true' }, 'NEED →');
+  const feedbackHeading = h('div', { class: 'm2-bubble__title' }, 'Is this a NEED or a WANT?');
+  const feedbackText = h('div', { class: 'm2-bubble__body' }, 'Tap a choice below or swipe the card left for WANT or right for NEED.');
 
-  const stage = h('div', { class: 'm2-stage' },
-    leftArrow,
-    h('div', { class: 'm2-stage__card-slot' }, card),
-    rightArrow,
-  );
-
-  /* --- WANT & NEED baskets ------------------------------------------ */
-
-  const wantBtn = choicePanel('want', 'WANT', 'Fun extras, not essential right now', '⭐', 'left');
-  const needBtn = choicePanel('need', 'NEED', 'Things we need to stay healthy & safe', '🛡️', 'right');
-
-  function choicePanel(kind, title, subtitle, badge, side) {
-    return h('button', {
-      class: `m2-choice m2-choice--${kind} m2-choice--${side}`,
-      type: 'button',
-      'aria-label': title,
-      onclick: () => busy || sort(kind),
-    },
-      h('span', { class: 'm2-choice__medallion', 'aria-hidden': 'true' },
-        h('span', { class: 'm2-choice__badge' }, badge),
-      ),
-      h('span', { class: 'm2-choice__copy' },
-        h('span', { class: 'm2-choice__title' }, title),
-        h('span', { class: 'm2-choice__sub' }, subtitle),
-      ),
-      h('span', { class: 'm2-choice__chevron', 'aria-hidden': 'true' }, '›'),
-    );
-  }
-
-  /* --- feedback bubble + adopted character portrait --------------- */
-
-  const feedbackText = h('span', {}, `Is ${round[0].label} a NEED or a WANT for your trip?`);
-
-  const portraitSlot = h('div', { class: 'm2-buddy' },
+  const portraitSlot = h('div', { class: 'm2-bubble__portrait' },
     explorer(getState().characterId, { showName: false, frameless: true })
   );
 
-  /* --- swipe handling (pointer events, touch + mouse) --------------- */
+  const replayBtn = h('button', {
+    class: 'm2-replay-btn',
+    type: 'button',
+    'aria-label': 'Replay mission',
+    title: 'Replay',
+    onclick: () => {
+      const parent = root.parentElement;
+      const fresh = render({ onComplete });
+      if (parent) parent.replaceChild(fresh, root);
+    },
+  }, '↺');
 
-  const SWIPE_THRESHOLD = 85;
-  let dragging = false;
-  let startX = 0;
-  let startY = 0;
-  let curX = 0;
+  const nextMissionBtn = h('button', {
+    class: 'm2-next-btn',
+    type: 'button',
+    'aria-label': 'Go to Mission 3',
+    onclick: (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      navigateToMission3(onComplete);
+    },
+  }, 'Next Mission ▶');
 
-  function syncBasketHighlight(dir) {
-    wantBtn.classList.toggle('is-targeted', dir === 'want');
-    needBtn.classList.toggle('is-targeted', dir === 'need');
+  const actionsWrap = h('div', {
+    class: 'm2-bubble__actions',
+    style: { display: 'none' },
+  }, replayBtn, nextMissionBtn);
+
+  function say(title, body) {
+    feedbackHeading.textContent = title;
+    feedbackText.textContent = body;
   }
 
-  card.addEventListener('pointerdown', (e) => {
-    if (busy || finished) return;
-    dragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    curX = e.clientX;
-    card.setPointerCapture(e.pointerId);
-    card.classList.add('is-dragging');
-  });
-
-  card.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    curX = e.clientX;
-    const dx = curX - startX;
-    const dy = e.clientY - startY;
-    const clampedDx = Math.max(-180, Math.min(180, dx));
-    const tilt = Math.max(-9, Math.min(9, dx / 15));
-
-    card.style.transition = 'none';
-    card.style.transform = `translate(${clampedDx}px, ${Math.max(-32, Math.min(32, dy / 3))}px) rotate(${tilt}deg)`;
-
-    const dir = dx < -18 ? 'want' : dx > 18 ? 'need' : null;
-    card.classList.toggle('leans-want', dir === 'want');
-    card.classList.toggle('leans-need', dir === 'need');
-    syncBasketHighlight(dir);
-
-    if (dir) {
-      stamp.textContent = dir === 'want' ? 'WANT!' : 'NEED!';
-      stamp.classList.toggle('is-want', dir === 'want');
-      stamp.classList.toggle('is-need', dir === 'need');
-      stamp.classList.add('is-visible');
-      leftArrow.classList.toggle('is-active', dir === 'want');
-      rightArrow.classList.toggle('is-active', dir === 'need');
-    } else {
-      stamp.classList.remove('is-visible');
-      leftArrow.classList.remove('is-active');
-      rightArrow.classList.remove('is-active');
-    }
-  });
-
-  function endDrag(e) {
-    if (!dragging) return;
-    dragging = false;
-    card.releasePointerCapture?.(e.pointerId);
-    card.classList.remove('is-dragging');
-    syncBasketHighlight(null);
-
-    const dx = curX - startX;
-    card.style.transition = '';
-    card.style.transform = '';
-
-    if (Math.abs(dx) < SWIPE_THRESHOLD) {
-      springBack();
-      return;
-    }
-    sort(dx < 0 ? 'want' : 'need');
+  function resetCardPose() {
+    spotlightCard.style.transform = 'translateX(0px) rotate(0deg)';
+    spotlightCard.style.opacity = '1';
+    spotlightCard.classList.remove('is-tilt-want', 'is-tilt-need', 'is-wobble');
+    stampBadge.textContent = '';
+    stampBadge.className = 'm2-card__stamp';
+    wantArrow.classList.remove('is-active');
+    needArrow.classList.remove('is-active');
   }
 
-  card.addEventListener('pointerup', endDrag);
-  card.addEventListener('pointercancel', endDrag);
-
-  function springBack(withWobble = false) {
-    stamp.classList.remove('is-visible');
-    leftArrow.classList.remove('is-active');
-    rightArrow.classList.remove('is-active');
-    syncBasketHighlight(null);
-    card.classList.remove('leans-want', 'leans-need');
-    card.classList.add('is-springing');
-    if (withWobble) card.classList.add('is-wobbling');
-    setTimeout(() => card.classList.remove('is-springing', 'is-wobbling'), 460);
+  function updateProgressUI() {
+    const shownCount = Math.min(currentIndex + 1, round.length);
+    progressText.textContent = `${shownCount} of ${round.length}`;
+    progressFill.style.width = `${(shownCount / round.length) * 100}%`;
   }
 
-  /* --- sorting logic ------------------------------------------------ */
-
-  function sort(kind) {
-    if (finished || busy) return;
-    const item = round[index];
-    if (!item) return;
-
-    const itemKind = item.id && POOL.need.some((n) => n.id === item.id) ? 'need' : 'want';
-
-    if (kind !== itemKind) {
-      say('Take another look! Would this help you stay healthy or safe on your trip?');
-      springBack(true);
-      return;
-    }
-
-    busy = true;
-    say(item.why);
-    flyOff(kind);
+  function syncCardContent(item) {
+    cardDisk.style.backgroundColor = item.disk;
+    cardDisk.replaceChildren(renderIcon(item.icon, 'm2-card__icon'));
+    cardLabel.textContent = item.label;
+    spotlightCard.setAttribute('aria-label', `Sort item: ${item.label}`);
+    resetCardPose();
   }
 
-  function flyOff(kind) {
-    const dir = kind === 'want' ? -1 : 1;
-    if (reduceMotion) {
-      afterAdvance();
-      return;
-    }
-    card.style.transition = 'transform 380ms ease-in, opacity 380ms ease-in';
-    card.style.transform = `translate(${dir * 90}vw, -4dvh) rotate(${dir * 20}deg)`;
-    card.style.opacity = '0';
-    setTimeout(afterAdvance, 390);
-  }
-
-  function afterAdvance() {
-    busy = false;
-    index += 1;
-
-    if (index >= round.length) {
-      finished = true;
-      say('Good job! All sorted! 🌟');
+  function triggerCompletion() {
+    resetCardPose();
+    progressText.textContent = `${round.length} of ${round.length}`;
+    progressFill.style.width = '100%';
+    actionsWrap.style.display = 'inline-flex';
+    if (!completedCelebrated) {
+      completedCelebrated = true;
+      say('Good job!', 'All sorted! Ready for the next mission! 🌟');
       triggerConfetti(60);
-      setTimeout(() => onComplete && onComplete(), 1200);
+    }
+  }
+
+  function handleChoice(chosenCategory) {
+    if (transitioning) return;
+
+    if (currentIndex >= round.length) {
+      triggerCompletion();
       return;
     }
 
-    const next = round[index];
-    itemIconSlot.replaceChildren(renderIcon(next.icon, 'm2-item__icon'));
-    itemLabel.textContent = next.label;
-    card.setAttribute('aria-label', next.label);
-    card.style.transition = '';
-    card.style.transform = '';
-    card.style.opacity = '';
-    stamp.classList.remove('is-visible');
-    card.classList.remove('leans-want', 'leans-need');
-    card.classList.remove('is-entering');
-    void card.offsetWidth;
-    card.classList.add('is-entering');
+    const item = round[currentIndex];
+    if (item.category !== chosenCategory) {
+      resetCardPose();
+      void spotlightCard.offsetWidth;
+      spotlightCard.classList.add('is-wobble');
+      say('Take another look!', 'Would this help you stay healthy or safe on your trip?');
+      return;
+    }
 
-    counter.textContent = `${index + 1} of ${round.length}`;
-    say(`Is ${next.label} a NEED or a WANT for your trip?`);
+    transitioning = true;
+    const isLastItem = currentIndex === round.length - 1;
+    const flyX = chosenCategory === 'want' ? -240 : 240;
+    const flyRot = chosenCategory === 'want' ? -18 : 18;
+    say('Great job!', item.reason);
+
+    const finishAdvance = () => {
+      currentIndex += 1;
+      if (currentIndex >= round.length) {
+        transitioning = false;
+        triggerCompletion();
+        return;
+      }
+      updateProgressUI();
+      syncCardContent(round[currentIndex]);
+      spotlightCard.classList.remove('is-enter');
+      void spotlightCard.offsetWidth;
+      spotlightCard.classList.add('is-enter');
+      transitioning = false;
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finishAdvance();
+      return;
+    }
+
+    const anim = spotlightCard.animate(
+      [
+        { transform: spotlightCard.style.transform || 'translateX(0px) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${flyX}px, -18px) rotate(${flyRot}deg)`, opacity: isLastItem ? 1 : 0 },
+      ],
+      { duration: 320, easing: 'cubic-bezier(0.25, 0.8, 0.4, 1)' }
+    );
+    anim.onfinish = finishAdvance;
   }
 
-  function say(text) {
-    feedbackText.textContent = text;
+  /* --- pointer drag-swipe on spotlight card ----------------------- */
+
+  let activePointerId = null;
+  let startX = 0;
+  let currentDx = 0;
+
+  spotlightCard.addEventListener('pointerdown', (e) => {
+    if (transitioning) return;
+    activePointerId = e.pointerId;
+    startX = e.clientX;
+    currentDx = 0;
+    spotlightCard.setPointerCapture(e.pointerId);
+  });
+
+  spotlightCard.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activePointerId || transitioning) return;
+    currentDx = e.clientX - startX;
+    const rot = Math.max(-14, Math.min(14, currentDx * 0.08));
+    spotlightCard.style.transform = `translateX(${currentDx}px) rotate(${rot}deg)`;
+
+    wantArrow.classList.toggle('is-active', currentDx < -24);
+    needArrow.classList.toggle('is-active', currentDx > 24);
+
+    spotlightCard.classList.toggle('is-tilt-want', currentDx < -24);
+    spotlightCard.classList.toggle('is-tilt-need', currentDx > 24);
+
+    if (currentDx < -36) {
+      stampBadge.textContent = 'WANT!';
+      stampBadge.className = 'm2-card__stamp is-want';
+    } else if (currentDx > 36) {
+      stampBadge.textContent = 'NEED!';
+      stampBadge.className = 'm2-card__stamp is-need';
+    } else {
+      stampBadge.textContent = '';
+      stampBadge.className = 'm2-card__stamp';
+    }
+  });
+
+  function endPointerDrag(e) {
+    if (e.pointerId !== activePointerId) return;
+    const dx = currentDx;
+    activePointerId = null;
+    currentDx = 0;
+
+    try {
+      if (spotlightCard.hasPointerCapture(e.pointerId)) {
+        spotlightCard.releasePointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+
+    wantArrow.classList.remove('is-active');
+    needArrow.classList.remove('is-active');
+    stampBadge.textContent = '';
+    stampBadge.className = 'm2-card__stamp';
+
+    if (!transitioning && Math.abs(dx) >= 90) {
+      handleChoice(dx < 0 ? 'want' : 'need');
+      return;
+    }
+
+    resetCardPose();
   }
 
-  /* --- gameplay layered IN FRONT OF screen-mission's stage image --- */
+  spotlightCard.addEventListener('pointerup', endPointerDrag);
+  spotlightCard.addEventListener('pointercancel', endPointerDrag);
 
-  const root = h('div', { class: 'm2' },
-    h('div', { class: 'm2-content' },
-      h('div', { class: 'm2-top-bar' },
-        h('div', { class: 'm2-top-pills' },
-          h('span', { class: 'm2-badge' }, '🏪 Pekan Ceria · Needs or Wants?'),
-          h('span', { class: 'm2-theme-pill' }, theme.label),
-        ),
-        h('div', { class: 'm2-progress', role: 'status' },
-          h('span', { class: 'm2-progress__head' }, 'SORTING PROGRESS'),
-          counter,
-        ),
+  /* --- choice buttons & layout ------------------------------------ */
+
+  const wantBtn = h('button', {
+    class: 'm2-choice m2-choice--want',
+    type: 'button',
+    onclick: () => handleChoice('want'),
+  },
+    h('span', { class: 'm2-choice__icon', 'aria-hidden': 'true' }, '⭐'),
+    h('span', { class: 'm2-choice__title' }, 'WANTS'),
+    h('span', { class: 'm2-choice__sub' }, 'Fun extras, not essential right now'),
+  );
+
+  const needBtn = h('button', {
+    class: 'm2-choice m2-choice--need',
+    type: 'button',
+    onclick: () => handleChoice('need'),
+  },
+    h('span', { class: 'm2-choice__icon', 'aria-hidden': 'true' }, '🛡️'),
+    h('span', { class: 'm2-choice__title' }, 'NEEDS'),
+    h('span', { class: 'm2-choice__sub' }, 'Things we need to stay healthy & safe'),
+  );
+
+  const contentWrap = h('div', { class: 'm2-content' },
+    h('div', { class: 'm2-top' },
+      h('div', { class: 'm2-title-group' },
+        h('span', { class: 'm2-kicker' }, 'LITTLE SURVIVALISTS'),
+        h('h2', { class: 'm2-title' }, 'Needs or Wants?'),
+        h('p', { class: 'm2-prompt' }, 'Is this a NEED or a WANT for your trip?'),
       ),
-      stage,
-      h('div', { class: 'm2-choices' },
-        wantBtn,
-        needBtn,
+      h('div', { class: 'm2-progress', role: 'status', 'aria-label': 'Sorting progress' },
+        h('div', { class: 'm2-progress__top' },
+          h('span', { class: 'm2-progress__label' }, 'SORTING PROGRESS'),
+          progressText,
+        ),
+        h('div', { class: 'm2-progress__track' }, progressFill),
       ),
-      h('div', { class: 'm2-feedback' },
-        portraitSlot,
-        h('div', { class: 'm2-bubble', role: 'status' }, feedbackText),
+    ),
+    h('div', { class: 'm2-stage-area' },
+      wantArrow,
+      spotlightCard,
+      needArrow,
+    ),
+    h('div', { class: 'm2-choices' },
+      wantBtn,
+      needBtn,
+    ),
+    h('div', { class: 'm2-bubble', role: 'status' },
+      portraitSlot,
+      h('div', { class: 'm2-bubble__copy' },
+        feedbackHeading,
+        feedbackText,
+        actionsWrap,
       ),
     ),
   );
+
+  const root = h('div', { class: 'm2' }, contentWrap);
 
   let hostStage = null;
   let adoptedExplorer = null;
@@ -412,11 +529,18 @@ export function render({ onComplete } = {}) {
     if (getComputedStyle(stageEl).position === 'static') {
       stageEl.style.position = 'relative';
     }
-    stageEl.style.overflow = 'hidden';
+    stageEl.style.overflow = 'visible';
 
     stageEl.querySelectorAll('img').forEach((img) => {
       if (root.contains(img)) return;
-      img.style.filter = 'saturate(0.76)';
+      img.style.position = 'absolute';
+      img.style.inset = '0';
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'cover';
+      img.style.filter = 'saturate(0.76) blur(3px)';
+      img.style.display = 'block';
+      img.style.zIndex = '0';
     });
 
     let overlay = stageEl.querySelector('.m2-art-overlay');
@@ -470,15 +594,13 @@ function ensureStyles() {
   style.textContent = `
 .m2 {
   --m2-paper: #FFFCF3;
-  --m2-cream: #FFF3D5;
+  --m2-feedback: #FFF4D9;
   --m2-ink: #34443B;
   --m2-muted: #526452;
   --m2-forest: #397653;
-  --m2-forest-deep: #27583D;
+  --m2-forest-recess: #2A5945;
   --m2-gold: #F6C85F;
   --m2-gold-deep: #DDA42E;
-  --m2-shadow-card: 0 8px 18px rgb(89 57 28 / 20%);
-  --m2-shadow-basket: 0 5px 10px rgb(89 57 28 / 17%);
   --m2-display: "Fredoka", sans-serif;
   --m2-body: "Nunito", sans-serif;
 
@@ -495,12 +617,17 @@ function ensureStyles() {
   font-family: var(--m2-body);
 }
 
-.m2-confetti-piece {
-  position: fixed;
-  top: -16px;
-  border-radius: 3px;
-  pointer-events: none;
-  z-index: 9997;
+.m2-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .m2-art-overlay {
@@ -511,429 +638,360 @@ function ensureStyles() {
   pointer-events: none;
 }
 
-.m2-content {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 12px 20px;
+.m2-confetti-piece {
+  position: fixed;
+  top: -16px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 9997;
+}
+
+.m2-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.m2-title-group {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 2px;
+  background: rgba(255, 252, 243, 0.92);
+  padding: 8px 14px;
+  border-radius: 18px;
+  border: 2px solid rgba(57, 118, 83, 0.22);
+  box-shadow: 0 6px 14px rgb(52 68 59 / 20%);
 }
 
-.m2-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+.m2-kicker {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--m2-forest);
 }
 
-.m2-top-pills {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.m2-badge {
-  background: var(--m2-paper);
-  border: 2px solid var(--m2-forest);
-  border-radius: 999px;
-  padding: 4px 12px;
+.m2-title {
+  margin: 0;
   font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 700;
+  font-size: clamp(18px, 2.2vw, 24px);
+  line-height: 1.1;
   color: var(--m2-ink);
-  box-shadow: var(--m2-shadow-basket);
 }
 
-.m2-theme-pill {
-  background: var(--m2-cream);
-  border: 2px solid rgba(89, 57, 28, 0.22);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-family: var(--m2-body);
+.m2-prompt {
+  margin: 0;
+  font-size: 12.5px;
   font-weight: 800;
-  font-size: 12px;
-  color: var(--m2-ink);
-  box-shadow: var(--m2-shadow-basket);
+  color: var(--m2-muted);
 }
 
 .m2-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
+  min-width: 170px;
   background: var(--m2-paper);
+  border-radius: 18px;
+  padding: 8px 12px;
   border: 2px solid rgba(57, 118, 83, 0.24);
-  box-shadow: var(--m2-shadow-basket);
+  box-shadow: 0 6px 14px rgb(52 68 59 / 20%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.m2-progress__head {
-  font-family: var(--m2-display);
-  font-weight: 600;
+.m2-progress__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m2-progress__label {
   font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--m2-muted);
+}
+
+.m2-progress__badge {
+  font-family: var(--m2-display);
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+  background: var(--m2-forest);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.m2-progress__track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(57, 118, 83, 0.16);
+  overflow: hidden;
+}
+
+.m2-progress__fill {
+  display: block;
+  height: 100%;
+  background: var(--m2-forest);
+  border-radius: 999px;
+  transition: width 220ms ease;
+}
+
+/* Spotlight area */
+.m2-stage-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.m2-dir-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--m2-display);
+  font-weight: 700;
+  font-size: 12px;
+  background: rgba(255, 252, 243, 0.88);
+  border: 2px solid rgba(52, 68, 59, 0.18);
+  color: var(--m2-ink);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.m2-dir-pill--want.is-active {
+  background: var(--m2-gold);
+  border-color: var(--m2-gold-deep);
+  transform: scale(1.08);
+  box-shadow: 0 6px 14px rgb(52 68 59 / 25%);
+}
+
+.m2-dir-pill--need.is-active {
+  background: var(--m2-forest);
+  border-color: var(--m2-forest-recess);
+  color: #fff;
+  transform: scale(1.08);
+  box-shadow: 0 6px 14px rgb(52 68 59 / 25%);
+}
+
+.m2-card {
+  position: relative;
+  width: clamp(165px, 24vw, 215px);
+  padding: 12px 14px 14px;
+  border-radius: 24px;
+  background: var(--m2-paper);
+  border: 2.5px solid rgba(57, 118, 83, 0.25);
+  box-shadow: 0 10px 22px rgb(52 68 59 / 28%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.m2-card:active {
+  cursor: grabbing;
+}
+
+.m2-card.is-tilt-want {
+  border-color: var(--m2-gold-deep);
+  box-shadow: 0 0 0 4px rgba(246, 200, 95, 0.45);
+}
+
+.m2-card.is-tilt-need {
+  border-color: var(--m2-forest);
+  box-shadow: 0 0 0 4px rgba(57, 118, 83, 0.35);
+}
+
+.m2-card__tag {
+  font-size: 10px;
+  font-weight: 900;
   letter-spacing: 0.08em;
   color: var(--m2-muted);
 }
 
-.m2-progress__count {
-  font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--m2-ink);
-}
-
-/* Spotlight stage */
-.m2-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex-shrink: 0;
-}
-
-.m2-stage__card-slot {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.m2-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgba(255, 252, 243, 0.92);
-  border: 2px solid rgba(57, 118, 83, 0.2);
-  font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 11px;
-  color: var(--m2-ink);
-  opacity: 0.78;
-  box-shadow: var(--m2-shadow-basket);
-  transition: opacity 150ms ease, transform 150ms var(--ease-bounce), box-shadow 150ms ease, border-color 150ms ease;
-  user-select: none;
-}
-
-.m2-arrow.is-active {
-  opacity: 1;
-  transform: scale(1.06);
-}
-
-.m2-arrow--left.is-active {
-  border-color: var(--m2-gold-deep);
-  box-shadow: 0 0 12px 3px rgba(246, 200, 95, 0.65);
-}
-
-.m2-arrow--right.is-active {
-  border-color: var(--m2-forest);
-  box-shadow: 0 0 12px 3px rgba(57, 118, 83, 0.55);
-}
-
-/* Calmer 216 x 228 paper spotlight card */
-.m2-item {
-  position: relative;
-  width: 216px;
-  height: 228px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 20px 16px 14px;
-  border-radius: 28px;
-  background: var(--m2-paper);
-  border: 2px solid rgba(89, 57, 28, 0.14);
-  box-shadow: var(--m2-shadow-card);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  transition: transform 260ms var(--ease-bounce), opacity 200ms ease, box-shadow 150ms ease;
-  will-change: transform;
-}
-
-.m2-item.is-dragging {
-  cursor: grabbing;
-  box-shadow: 0 12px 24px rgb(89 57 28 / 26%);
-}
-
-.m2-item.is-springing {
-  transition: transform 300ms var(--ease-bounce);
-}
-
-.m2-item__tag {
+.m2-card__stamp {
   position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--m2-cream);
-  color: var(--m2-ink);
+  top: 10px;
+  right: 10px;
+  padding: 2px 7px;
+  border-radius: 8px;
   font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 2px solid rgba(89, 57, 28, 0.18);
-  box-shadow: var(--m2-shadow-basket);
-  white-space: nowrap;
-}
-
-/* Calmer 124px medallion */
-.m2-item__medallion {
-  width: 124px;
-  height: 124px;
-  border-radius: 999px;
-  background: var(--m2-cream);
-  border: 2.5px solid rgba(89, 57, 28, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 11px;
+  opacity: 0;
   pointer-events: none;
 }
 
-.m2-item__icon {
+.m2-card__stamp.is-want {
+  opacity: 1;
+  background: var(--m2-gold);
+  color: var(--m2-ink);
+  border: 2px solid var(--m2-gold-deep);
+  transform: rotate(-10deg);
+}
+
+.m2-card__stamp.is-need {
+  opacity: 1;
+  background: var(--m2-forest);
+  color: #fff;
+  border: 2px solid var(--m2-forest-recess);
+  transform: rotate(10deg);
+}
+
+.m2-card__disk {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m2-card__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 66px;
-  height: 66px;
-  font-size: 62px;
+  width: 46px;
+  height: 46px;
+  font-size: 44px;
   line-height: 1;
-  pointer-events: none;
 }
 
-.m2-item__icon svg {
+.m2-card__icon svg {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-/* Calmer 24px Fredoka label */
-.m2-item__label {
+.m2-card__label {
   font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 24px;
-  line-height: 1.08;
+  font-weight: 700;
+  font-size: 16px;
   color: var(--m2-ink);
   text-align: center;
-  pointer-events: none;
 }
 
-.m2-item.leans-want {
-  border-color: var(--m2-gold-deep);
-  box-shadow: 0 0 0 4px rgba(246, 200, 95, 0.55), var(--m2-shadow-card);
-}
-
-.m2-item.leans-need {
-  border-color: var(--m2-forest);
-  box-shadow: 0 0 0 4px rgba(57, 118, 83, 0.45), var(--m2-shadow-card);
-}
-
-.m2-item__stamp {
-  position: absolute;
-  top: 10px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  border: 2.5px double;
-  transform: rotate(-8deg);
-  opacity: 0;
-  transition: opacity 120ms ease, transform 120ms var(--ease-bounce);
-  pointer-events: none;
-  z-index: 3;
-}
-
-.m2-item__stamp.is-visible {
-  opacity: 1;
-  transform: rotate(-8deg) scale(1.1);
-}
-
-.m2-item__stamp.is-want {
-  left: 10px;
-  color: var(--m2-ink);
-  border-color: var(--m2-gold-deep);
-  background: var(--m2-gold);
-}
-
-.m2-item__stamp.is-need {
-  right: 10px;
-  color: var(--m2-cream);
-  border-color: var(--m2-forest-deep);
-  background: var(--m2-forest);
-}
-
-.m2-item.is-entering {
-  animation: m2-enter 320ms var(--ease-bounce);
-}
-
-@keyframes m2-enter {
-  from { transform: translateY(14px) scale(0.94); opacity: 0; }
-  to   { transform: none; opacity: 1; }
-}
-
-.m2-item.is-wobbling {
-  animation: m2-wobble 440ms ease;
+.m2-card.is-wobble {
+  animation: m2-wobble 420ms ease;
 }
 
 @keyframes m2-wobble {
   0%, 100% { transform: translateX(0) rotate(0deg); }
-  25% { transform: translateX(-8px) rotate(-2.5deg); }
-  50% { transform: translateX(8px) rotate(2.5deg); }
-  75% { transform: translateX(-5px) rotate(-1.5deg); }
+  25% { transform: translateX(-8px) rotate(-3deg); }
+  50% { transform: translateX(8px) rotate(3deg); }
+  75% { transform: translateX(-5px) rotate(-1deg); }
 }
 
-/* Side-by-side calm baskets */
+.m2-card.is-enter {
+  animation: m2-enter 260ms var(--ease-bounce);
+}
+
+@keyframes m2-enter {
+  0% { transform: scale(0.9); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Choices */
 .m2-choices {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   width: 100%;
-  max-width: 960px;
-  margin-left: auto;
-  margin-right: auto;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .m2-choice {
-  flex: 1 1 0;
-  max-width: 472px;
-  height: 82px;
-  box-sizing: border-box;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 22px;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 20px;
   cursor: pointer;
-  border: 2px solid rgba(89, 57, 28, 0.16);
-  box-shadow: var(--m2-shadow-basket);
-  text-align: left;
-  transition: transform 150ms var(--ease-bounce), box-shadow 150ms ease, filter 150ms ease;
+  transition: transform 120ms ease, filter 120ms ease;
 }
 
-.m2-choice--need {
-  background: var(--m2-forest);
-  color: var(--m2-cream);
+.m2-choice:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+}
+
+.m2-choice:active {
+  transform: translateY(1px);
 }
 
 .m2-choice--want {
   background: var(--m2-gold);
+  border: 2.5px solid var(--m2-gold-deep);
   color: var(--m2-ink);
+  box-shadow: 0 5px 0 var(--m2-gold-deep);
 }
 
-.m2-choice:hover,
-.m2-choice.is-targeted {
-  transform: translateY(-2px);
-  filter: brightness(1.04);
+.m2-choice--need {
+  background: var(--m2-forest);
+  border: 2.5px solid var(--m2-forest-recess);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--m2-forest-recess);
 }
 
-.m2-choice:active {
-  transform: scale(0.98);
-}
-
-.m2-choice:focus-visible {
-  outline: 3px solid var(--m2-forest-deep);
-  outline-offset: 2px;
-}
-
-.m2-choice__medallion {
-  width: 64px;
-  height: 62px;
-  border-radius: 16px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.m2-choice--need .m2-choice__medallion {
-  background: rgba(255, 243, 213, 0.18);
-}
-
-.m2-choice--want .m2-choice__medallion {
-  background: rgba(255, 252, 243, 0.52);
-}
-
-.m2-choice__badge {
-  font-size: 30px;
+.m2-choice__icon {
+  font-size: 20px;
   line-height: 1;
-}
-
-.m2-choice__copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .m2-choice__title {
   font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 25px;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.1;
 }
 
 .m2-choice__sub {
-  font-family: var(--m2-body);
-  font-weight: 700;
-  font-size: 13.5px;
-  line-height: 1.15;
-  opacity: 0.94;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 800;
+  opacity: 0.9;
+  text-align: center;
 }
 
-.m2-choice__chevron {
-  font-family: var(--m2-display);
-  font-weight: 600;
-  font-size: 24px;
-  line-height: 1;
-  flex-shrink: 0;
-  opacity: 0.85;
+.m2-choice--want .m2-choice__sub {
+  color: var(--m2-muted);
 }
 
-/* Compact feedback bubble + adopted character portrait */
-.m2-feedback {
+.m2-choice--need .m2-choice__sub {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Character bubble */
+.m2-bubble {
   width: 100%;
-  max-width: 960px;
-  margin-left: auto;
-  margin-right: auto;
+  border-radius: 18px;
+  background: var(--m2-feedback);
+  color: var(--m2-ink);
+  padding: 9px 12px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
-  box-sizing: border-box;
-  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgb(52 68 59 / 22%);
 }
 
-.m2-buddy {
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
+.m2-bubble__portrait {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
   overflow: hidden;
   flex-shrink: 0;
-  background: var(--m2-cream);
-  border: 2px solid rgba(57, 118, 83, 0.24);
-  box-shadow: var(--m2-shadow-basket);
+  background: #F5E4B0;
+  position: relative;
 }
 
-.m2-buddy .explorer,
-.m2-buddy .explorer__art,
-.m2-buddy .explorer_art {
+.m2-bubble__portrait .explorer,
+.m2-bubble__portrait .explorer__art,
+.m2-bubble__portrait .explorer_art {
   width: 100%;
   height: 100%;
   max-width: 100%;
@@ -945,10 +1003,10 @@ function ensureStyles() {
   display: block;
 }
 
-.m2-buddy .explorer__image,
-.m2-buddy .explorer_image,
-.m2-buddy .explorer__image--free,
-.m2-buddy img {
+.m2-bubble__portrait .explorer__image,
+.m2-bubble__portrait .explorer_image,
+.m2-bubble__portrait .explorer__image--free,
+.m2-bubble__portrait img {
   width: 150%;
   height: auto;
   max-width: none;
@@ -958,82 +1016,101 @@ function ensureStyles() {
   display: block;
 }
 
-.m2-bubble {
-  position: relative;
-  flex: 1;
-  min-height: 42px;
+.m2-bubble__copy {
   display: flex;
-  align-items: center;
-  background: var(--m2-paper);
-  border: 2px solid rgba(57, 118, 83, 0.22);
-  border-radius: 16px;
-  padding: 8px 14px;
-  font-family: var(--m2-body);
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--m2-ink);
-  box-shadow: var(--m2-shadow-basket);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 
-@media (max-width: 768px) {
-  .m2-content {
-    padding: 10px 12px;
-    justify-content: flex-start;
-    overflow-y: auto;
+.m2-bubble__title {
+  font-family: var(--m2-display);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.1;
+  color: var(--m2-ink);
+}
+
+.m2-bubble__body {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--m2-muted);
+}
+
+.m2-bubble__actions {
+  position: relative;
+  z-index: 5;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  pointer-events: auto;
+}
+
+.m2-replay-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid rgba(57, 118, 83, 0.32);
+  background: var(--m2-paper);
+  color: var(--m2-ink);
+  font-family: var(--m2-display);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 110ms ease, filter 110ms ease;
+}
+
+.m2-replay-btn:hover {
+  filter: brightness(0.97);
+}
+
+.m2-replay-btn:active {
+  transform: scale(0.94);
+}
+
+.m2-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 2px solid var(--m2-gold-deep);
+  background: var(--m2-gold);
+  color: var(--m2-ink);
+  font-family: var(--m2-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  line-height: 1.1;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 0 var(--m2-gold-deep);
+  transition: transform 110ms ease, filter 110ms ease;
+}
+
+.m2-next-btn:hover {
+  filter: brightness(1.04);
+}
+
+.m2-next-btn:active {
+  transform: translateY(2px);
+}
+
+@media (max-width: 640px) {
+  .m2-dir-pill {
+    display: none;
   }
 
   .m2-choices {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .m2-choice {
-    max-width: 100%;
-    height: 68px;
-  }
-
-  .m2-choice__medallion {
-    width: 48px;
-    height: 48px;
-  }
-
-  .m2-choice__badge {
-    font-size: 24px;
-  }
-
-  .m2-choice__title {
-    font-size: 20px;
-  }
-
-  .m2-choice__sub {
-    font-size: 12.5px;
-    white-space: normal;
-  }
-}
-
-@media (max-width: 520px) {
-  .m2-item {
-    width: 184px;
-    height: 196px;
-  }
-
-  .m2-item__medallion {
-    width: 98px;
-    height: 98px;
-  }
-
-  .m2-item__icon {
-    width: 52px;
-    height: 52px;
-    font-size: 48px;
-  }
-
-  .m2-item__label {
-    font-size: 20px;
-  }
-
-  .m2-arrow {
-    display: none;
+    grid-template-columns: 1fr;
   }
 }
 `;
