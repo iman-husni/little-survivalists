@@ -40,7 +40,7 @@ export function topbar({ title, backTo = null, backParams = null, showCharacter 
         : null,
       h('span', { class: 'chip chip--star', title: 'Stars earned' },
         h('span', { 'aria-hidden': 'true' }, '⭐'),
-        h('span', {}, String(totalStars())),
+        h('span', { class: 'chip--star__value' }, String(totalStars())),
         h('span', { class: 'sr-only' }, 'stars earned')
       ),
       // mute toggle for the synthesized game sounds

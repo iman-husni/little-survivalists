@@ -83,10 +83,43 @@ export function wiggle(el) {
 }
 
 /**
+ * Pre-mission storybook intro card, shown over a softly dimmed
+ * backdrop before the gameplay begins. Rio the parrot guide tells
+ * the mission's story; a big Start Mission button (with a pop
+ * sound) dismisses the card and starts the mission.
+ *
+ * @param {Object} opts
+ * @param {string} opts.missionTitle e.g. 'Clean Up the Jungle'
+ * @param {string} opts.story the storybook paragraph
+ * @param {() => void} opts.onStart called when Start Mission is clicked
+ * @returns {HTMLElement} the intro overlay node
+ */
+export function storyIntro({ missionTitle, story, onStart }) {
+  const overlay = h('div', { class: 'hr-intro' },
+    h('div', { class: 'hr-intro__card', role: 'dialog', 'aria-label': `${missionTitle} story` },
+      h('span', { class: 'hr-intro__mascot', role: 'img', 'aria-label': 'Rio the Hornbill' }, '🦜'),
+      h('h2', { class: 'hr-intro__title' }, missionTitle),
+      h('p', { class: 'hr-intro__story' }, story),
+      h('button', {
+        class: 'btn btn--primary btn--big',
+        onclick: () => {
+          SFX.playPop();
+          overlay.remove();
+          onStart?.();
+        },
+      }, 'Start Mission ▶')
+    )
+  );
+  return overlay;
+}
+
+/**
  * Centered on-top mission completion modal, rendered directly over
- * the active mission canvas (no scrolling). Three actions:
- *   - Continue ▶   -> the next mission directly (or the chapter flow
- *                     when this was the chapter's final mission)
+ * the active mission canvas (no scrolling). Three actions, ALL of
+ * which first persist the mission completion + earned star via
+ * onComplete (idempotent on replays):
+ *   - Continue ▶   -> the next mission directly; on the chapter's
+ *                     final mission, the chapter badge/medal screen
  *   - ↻ Play Again -> restart this mission with a fresh random draw
  *   - ← Back       -> back to the chapter's mission selection
  *
@@ -96,16 +129,29 @@ export function wiggle(el) {
  * @param {string} opts.text one celebratory line
  * @param {string} opts.chapterId
  * @param {number} opts.missionIndex
- * @param {() => void} opts.onComplete advances the game flow
+ * @param {() => void} opts.onComplete persists the mission + star
  * @returns {HTMLElement} the modal overlay node
  */
 export function completionModal({ starLabel, title, text, chapterId, missionIndex, onComplete }) {
   const missionCount = getChapter(chapterId)?.missions.length ?? 3;
   const isLastMission = missionIndex + 1 >= missionCount;
 
+  /** Record the star in state, then continue to the next stop. */
+  const continueAndAdvance = () => {
+    // ALWAYS persist the mission completion + star (idempotent on
+    // replays) before leaving the mission screen
+    onComplete?.();
+    if (isLastMission) {
+      // final mission: the chapter badge / medal award screen
+      go('chapter-complete', { chapterId });
+    } else {
+      go('mission', { chapterId, missionIndex: missionIndex + 1 });
+    }
+  };
+
   return h('div', { class: 'hr-modal' },
     h('div', { class: 'hr-modal__card', role: 'dialog', 'aria-label': 'Mission complete' },
-      h('span', { class: 'hr-done__star', role: 'img', 'aria-label': starLabel }, '⭐'),
+      h('span', { class: 'hr-modal__star', role: 'img', 'aria-label': starLabel }, '⭐'),
       h('h2', { class: 'hr-done__title' }, title),
       h('p', { class: 'hr-done__text' }, text),
       h('div', { class: 'hr-modal__actions' },
@@ -113,22 +159,26 @@ export function completionModal({ starLabel, title, text, chapterId, missionInde
           class: 'btn btn--primary btn--big',
           onclick: () => {
             SFX.playPop();
-            if (isLastMission) {
-              // final mission: hand off to the chapter flow
-              onComplete();
-            } else {
-              // jump straight into the next mission
-              go('mission', { chapterId, missionIndex: missionIndex + 1 });
-            }
+            continueAndAdvance();
           },
         }, isLastMission ? 'Continue ▶' : `Continue to Mission ${missionIndex + 2} ▶`),
         h('button', {
           class: 'btn btn--secondary',
-          onclick: () => { SFX.playPop(); refresh({ chapterId, missionIndex }); },
+          onclick: () => {
+            SFX.playPop();
+            // keep the star earned from this run before restarting
+            onComplete?.();
+            refresh({ chapterId, missionIndex });
+          },
         }, '↻ Play Again'),
         h('button', {
           class: 'btn btn--secondary',
-          onclick: () => { SFX.playPop(); go('chapter-intro', { chapterId }); },
+          onclick: () => {
+            SFX.playPop();
+            // keep the star earned from this run before leaving
+            onComplete?.();
+            go('chapter-intro', { chapterId });
+          },
         }, '← Back')
       )
     )

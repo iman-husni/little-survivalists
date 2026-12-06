@@ -11,17 +11,17 @@
  * tap-a-bin; wrong bins snap back with one encouraging sentence. A
  * streak badge counts consecutive right sorts.
  *
- * Stage 2 — "Leave No Trace" mud scrub: once all 8 items are sorted,
+ * Stage 2 — "Leave No Trace" mud wash: once all 8 items are sorted,
  * 3 muddy spill spots appear near the tent and riverbank. The cursor
- * becomes a 🌿 Leaf Sponge; each spot takes 3 taps, shrinking with a
- * bubbly pop + sparkle burst, until the campsite is spotless and the
- * star is awarded.
+ * becomes a 🧽 Water Sponge; each spot takes 3 taps, shrinking with a
+ * bubbly pop + blue 💧 droplet burst, until the campsite is spotless
+ * and the star is awarded.
  */
 
 import { h } from '/js/game/core/dom.js';
 import { emit, Topics } from '/js/game/core/events.js';
 import { SFX } from '/js/game/sfx.js';
-import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable, completionModal } from './scene.js';
+import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable, completionModal, storyIntro } from './scene.js';
 
 const SCENE_URL = '/assets/img/hutan-rimba/hutan-campsite-clean.jpg';
 
@@ -147,7 +147,17 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
       'aria-label': 'Consecutive correct sorts',
       hidden: true,
     }, '🔥 Combo x2');
-    overlay.append(streakBadge);
+
+    function startGameplay() {
+      overlay.append(streakBadge);
+    }
+
+    // pre-mission storybook intro over a dimmed backdrop
+    overlay.append(storyIntro({
+      missionTitle: 'Clean Up the Jungle',
+      story: 'Oh no! Careless campers left rubbish and muddy footprints along the Hutan Rimba riverbank. Help sort the trash into the right bins and wash the campsite clean so forest animals stay safe!',
+      onStart: startGameplay,
+    }));
 
     function bumpStreak() {
       streak += 1;
@@ -270,7 +280,7 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
     /* --- Stage 2: "Leave No Trace" mud scrub ---------------------- */
 
     /**
-     * Spawn 3 muddy spill spots, switch to the 🌿 Leaf Sponge cursor
+     * Spawn 3 muddy spill spots, switch to the 🧽 Water Sponge cursor
      * and prompt for 3 taps per spot. Each tap shrinks the stain with
      * a bubbly pop + sparkle burst; all clean -> award the star.
      */
@@ -284,7 +294,7 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
 
       // leaf-sponge cursor over the play field
       overlay.classList.add('is-scrubbing');
-      say(speech, 'Almost done! Tap each muddy spot 3 times to scrub the campsite spotless! 🌿');
+      say(speech, 'Almost done! Grab the sponge — tap each muddy spot 3 times to wash the campsite spotless! 💦🧽');
 
       for (const spot of MUD_SPOTS) {
         let tapsLeft = 3;
@@ -296,10 +306,10 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
             emit(Topics.MissionStarted, { chapterId, missionIndex });
             tapsLeft -= 1;
             SFX.playPop(); // bubbly water-scrub pop
-            sparkleBurst(el);
+            waterBurst(el);
             if (tapsLeft > 0) {
               el.style.setProperty('--mud-scale', String(0.55 + 0.15 * tapsLeft));
-              say(speech, `Scrub-scrub! ${tapsLeft} more tap${tapsLeft > 1 ? 's' : ''} on this spot! 🧼`);
+              say(speech, `Splash-splash! ${tapsLeft} more wash${tapsLeft > 1 ? 'es' : ''} on this spot! 💦`);
               emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
             } else {
               el.remove();
@@ -314,7 +324,7 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
                   finish();
                 }, 1400);
               } else {
-                say(speech, `One mud spot clean — ${MUD_SPOTS.length - cleanedSpots} to go! 🌿`);
+                say(speech, `One mud spot washed away — ${MUD_SPOTS.length - cleanedSpots} to go! 🧽`);
               }
             }
           },
@@ -324,15 +334,20 @@ export function mission1({ chapterId, missionIndex, onComplete }) {
       }
     }
 
-    /** Small sparkle burst at a scrubbed element. */
-    function sparkleBurst(el) {
+    /** Blue water droplets + sparkles burst at a washed spot. */
+    function waterBurst(el) {
       const rect = el.getBoundingClientRect();
       const overlayRect = overlay.getBoundingClientRect();
-      for (let i = 0; i < 5; i++) {
-        const s = h('span', { class: 'hr-sparkle hr-scrub-bubble', 'aria-hidden': 'true' },
-          Math.random() < 0.5 ? '✨' : '🫧');
-        s.style.left = `${rect.left - overlayRect.left + rect.width / 2 + (Math.random() * 60 - 30)}px`;
-        s.style.top = `${rect.top - overlayRect.top + rect.height / 2 + (Math.random() * 30 - 40)}px`;
+      const cx = rect.left - overlayRect.left + rect.width / 2;
+      const cy = rect.top - overlayRect.top + rect.height / 2;
+      // droplets 💧 (mostly) with a few sparkles ✨
+      for (let i = 0; i < 6; i++) {
+        const s = h('span', {
+          class: 'hr-sparkle hr-scrub-bubble',
+          'aria-hidden': 'true',
+        }, Math.random() < 0.7 ? '💧' : '✨');
+        s.style.left = `${cx + (Math.random() * 64 - 32)}px`;
+        s.style.top = `${cy + (Math.random() * 26 - 34)}px`;
         s.style.fontSize = `${14 + Math.random() * 14}px`;
         overlay.append(s);
         setTimeout(() => s.remove(), 900);

@@ -22,7 +22,7 @@
 import { h } from '/js/game/core/dom.js';
 import { emit, Topics } from '/js/game/core/events.js';
 import { SFX } from '/js/game/sfx.js';
-import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable, completionModal } from './scene.js';
+import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable, completionModal, storyIntro } from './scene.js';
 
 const SCENE_URL = '/assets/img/hutan-rimba/hutan-waterfall-empty.jpg';
 
@@ -42,7 +42,8 @@ const ANIMALS = [
   {
     id: 'tiger', name: 'Malayan Tiger', image: '/assets/img/hutan-rimba/harimau-m3.png',
     group: 'Carnivore',
-    pos: { left: '50%', top: '50%' },
+    // raised so the tiger stands clear of the bottom food tray
+    pos: { left: '50%', top: '40%' },
     intro: 'This is the Malayan Tiger! It hunts for its food — it needs meat!',
     foods: [
       { id: 'raw-meat', icon: '🥩', label: 'Raw Meat' },
@@ -123,10 +124,23 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
     const { overlay } = scene;
 
     const speech = sceneSpeech('Tap a food, then tap the animal that eats it! 🐾');
-    overlay.append(speech);
 
     const animalForZone = new Map();
     const pipsFor = new Map();
+
+    // pre-mission storybook intro over a dimmed backdrop; the animals
+    // and tray appear only once the mission starts
+    overlay.append(storyIntro({
+      missionTitle: 'Who Lives in Hutan Rimba?',
+      story: 'You reached the waterfall clearing! Three rare Malayan rainforest animals are hungry after exploring. Feed each animal two of its favorite foods, then test your ranger knowledge!',
+      onStart: () => {
+        overlay.append(speech);
+        for (const node of gameplayNodes) overlay.append(node);
+      },
+    }));
+
+    // gameplay nodes (animals + tray) held back until Start Mission
+    const gameplayNodes = [];
 
     // animal sprites: tappable info + drag drop-targets with generous
     // hit padding around the sprite image
@@ -168,7 +182,7 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
         pips
       );
       animalForZone.set(btn, a);
-      overlay.append(btn);
+      gameplayNodes.push(btn);
     }
 
     // bottom food tray — 6 randomized foods, fully interactive
@@ -197,7 +211,7 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
         )
       )
     );
-    overlay.append(tray);
+    gameplayNodes.push(tray);
 
     // drag each tray food onto the animal sprites
     for (const foodBtn of tray.querySelectorAll('.hr-food')) {
@@ -281,6 +295,14 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
     function startQuiz() {
       quizOpen = true;
       let step = 0;
+      let lockAnswers = false; // one answer at a time while animating
+
+      // distraction-free stage: dim + blur the feeding scene
+      overlay.classList.add('is-quiz');
+      // hide the sprites and tray (they fade via CSS)
+      overlay.querySelectorAll('.hr-animal--sprite, .hr-tray').forEach((n) => {
+        n.classList.add('is-quiz-hidden');
+      });
 
       const card = h('div', {
         class: 'hr-check wildlife-quiz-card',
@@ -290,7 +312,12 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
       overlay.append(card);
 
       function renderQuestion() {
+        lockAnswers = false;
         const q = QUIZ[step];
+
+        // transient feedback line (✅ Correct! / ❌ Try again!)
+        const feedback = h('p', { class: 'hr-quiz-feedback', role: 'status', 'aria-live': 'polite' });
+
         card.replaceChildren(
           h('h3', { class: 'hr-check__title' }, '🧠 Wildlife Diet Quiz'),
           h('p', { class: 'hr-check__step' }, `Step ${step + 1} of ${QUIZ.length}`),
@@ -300,26 +327,39 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
               h('button', {
                 class: 'btn btn--primary hr-check__choice',
                 onclick: (e) => {
+                  if (lockAnswers) return;
                   emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: choice.correct });
                   if (choice.correct) {
+                    // green flash + badge, then advance after 850ms
+                    lockAnswers = true;
                     SFX.playSuccess();
-                    step += 1;
-                    if (step < QUIZ.length) {
-                      renderQuestion();
-                    } else {
-                      card.remove();
-                      overlay.remove();
-                      finish();
-                    }
+                    e.currentTarget.classList.add('is-correct');
+                    feedback.classList.add('is-correct');
+                    feedback.replaceChildren('✅ Correct!');
+                    setTimeout(() => {
+                      step += 1;
+                      if (step < QUIZ.length) {
+                        renderQuestion();
+                      } else {
+                        card.remove();
+                        overlay.remove();
+                        finish();
+                      }
+                    }, 850);
                   } else {
+                    // red flash + shake + warning, retry allowed
                     SFX.playError();
+                    e.currentTarget.classList.add('is-wrong-answer');
+                    setTimeout(() => e.currentTarget.classList.remove('is-wrong-answer'), 600);
+                    feedback.classList.add('is-wrong');
+                    feedback.replaceChildren('❌ Try again!');
                     say(speech, q.wrongHint, true);
-                    wiggle(e.currentTarget);
                   }
                 },
               }, choice.text)
             )
-          )
+          ),
+          feedback,
         );
       }
 

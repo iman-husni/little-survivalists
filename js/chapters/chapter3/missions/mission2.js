@@ -19,7 +19,9 @@
 import { h } from '/js/game/core/dom.js';
 import { emit, Topics } from '/js/game/core/events.js';
 import { SFX } from '/js/game/sfx.js';
-import { whenAttached, attachScene, sceneSpeech, say, wiggle, completionModal } from './scene.js';
+import { getState } from '/js/game/core/state.js';
+import { explorer } from '/js/game/components/explorer.js';
+import { whenAttached, attachScene, sceneSpeech, say, wiggle, completionModal, storyIntro } from './scene.js';
 
 /** The first four encounters get shuffled each playthrough. */
 const EARLY_FORKS = [
@@ -114,8 +116,28 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     // trail progress dots live INSIDE the speech banner (below the
     // narrator line) so the two never overlap
     const dots = h('div', { class: 'hr-trail-dots', 'aria-label': 'Trail progress' });
-    speech.append(dots);
-    renderDots();
+
+    // the chosen scout character stands at the fork, facing the two
+    // paths; fades out while looking through the binoculars
+    const scout = h('div', {
+      class: 'hr-scout',
+      'aria-hidden': 'true',
+    },
+      explorer(getState().characterId, { size: 100, showName: false, frameless: true })
+    );
+
+    function startGameplay() {
+      speech.append(dots);
+      renderDots();
+      overlay.append(scout);
+    }
+
+    // pre-mission storybook intro over a dimmed backdrop
+    overlay.append(storyIntro({
+      missionTitle: 'The Jungle Trail Adventure',
+      story: 'Deep in Hutan Rimba, the jungle trail splits into tricky paths! Use your Scout Binoculars to check for hidden dangers and guide your scout safely to the Hidden Waterfall.',
+      onStart: startGameplay,
+    }));
 
     // clickable left/right path zones directly on the fork image —
     // fully transparent (no border, tint or shadow)
@@ -149,7 +171,8 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     /* --- 🔭 Scout Binoculars ------------------------------------- */
 
     // dual-circle lens overlay: darkened vignette outside, zoomed
-    // view inside the lenses, scout clue pill while over a path.
+    // view inside the lenses. The scout clue pill lives OUTSIDE the
+    // overflow:hidden lens mask (as a sibling) so it is never clipped.
     // The whole overlay is pointer-events: none so the bottom
     // controls stay clickable while scouting.
     const LENS_W = 340;
@@ -157,12 +180,14 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     const LENS_RADIUS = LENS_H / 2;
     const ZOOM = 1.45;
 
+    const clue = h('p', { class: 'hr-bino__clue', 'aria-hidden': 'true' });
     const lens = h('div', { class: 'hr-bino', 'aria-hidden': 'true' },
       h('div', { class: 'hr-bino__vignette' }),
       h('div', { class: 'hr-bino__lens' },
-        h('div', { class: 'hr-bino__zoom' }),
-        h('p', { class: 'hr-bino__clue' })
-      )
+        h('div', { class: 'hr-bino__zoom' })
+      ),
+      // clue pill rendered below the lenses, following their position
+      clue
     );
 
     /** Turn binocular mode on/off from any entry point. */
@@ -172,6 +197,8 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       binoBtn.textContent = on ? '✕ Exit Binoculars' : '🔭 Scout Binoculars';
       binoBtn.classList.toggle('is-active', on);
       SFX.playPop();
+      // first-person view: the scout fades out while scouting
+      scout.classList.toggle('is-hidden', on);
       if (on) {
         overlay.append(lens);
         say(speech, '🔭 Binoculars on! Move over each path to scout for clues!');
@@ -208,6 +235,11 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       lensEl.style.left = `${relX - LENS_W / 2}px`;
       lensEl.style.top = `${relY - LENS_H / 2}px`;
 
+      // the clue pill tracks the same spot, floating below the lenses
+      // (it lives outside the overflow-hidden lens mask)
+      clue.style.left = `${relX}px`;
+      clue.style.top = `${relY}px`;
+
       // the zoomed layer is sized 1.45x the scene and offset so the
       // point under the cursor stays centred in the lens
       const zoom = lens.querySelector('.hr-bino__zoom');
@@ -215,11 +247,12 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       zoom.style.backgroundSize = `${rect.width * ZOOM}px ${rect.height * ZOOM}px`;
       zoom.style.backgroundPosition = `${-(relX * ZOOM - LENS_RADIUS)}px ${-(relY * ZOOM - LENS_RADIUS)}px`;
 
-      // scout clue pill: which path half is the lens over?
-      const clue = lens.querySelector('.hr-bino__clue');
+      // scout clue: left half of the scene vs right half (0.48 split)
       const f = FORKS[fork];
-      const side = relX < rect.width / 2 ? 'left' : 'right';
-      clue.replaceChildren(f.clues[side]);
+      const side = relX < rect.width * 0.48 ? 'left' : 'right';
+      const arrow = side === 'left' ? '⬅' : '➡';
+      const trail = side === 'left' ? 'Left trail' : 'Right trail';
+      clue.replaceChildren(`${arrow} ${trail}: ${f.clues[side]}`);
       clue.classList.toggle('is-left', side === 'left');
     }
 
@@ -247,7 +280,7 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
           done = true;
           say(speech, 'You reached the waterfall! Jungle Navigator Star! ⭐');
           travelTo(WATERFALL_URL, () => {
-            [zoneL, zoneR, btnL, btnR, binoBtn, lens, dots].forEach((n) => n.remove());
+            [zoneL, zoneR, btnL, btnR, binoBtn, lens, dots, scout].forEach((n) => n.remove());
             window.removeEventListener('keydown', onKeydown);
             // the waterfall's rushing water greets the arrival
             SFX.playWaterfall();

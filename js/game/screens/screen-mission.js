@@ -46,16 +46,32 @@ export function renderMission({ chapterId, missionIndex } = {}) {
       ? mission.render({
           chapterId: ch.id,
           missionIndex: index,
-          onComplete: () => onMissionComplete(ch.id, index, missionCount),
+          onComplete: () => {
+            const result = onMissionComplete(ch.id, index, missionCount);
+            // refresh the live shell chrome: topbar star counter and
+            // the mission progress dots/checkmarks
+            refreshShellChrome();
+            return result;
+          },
         })
       : missionPaths({
           chapterId: ch.id,
           missionIndex: index,
           missionTitle,
-          onComplete: () => onMissionComplete(ch.id, index, missionCount),
+          onComplete: () => {
+            const result = onMissionComplete(ch.id, index, missionCount);
+            refreshShellChrome();
+            // placeholder missions keep the classic auto-advance flow
+            if (missionIndex + 1 >= missionCount) {
+              setTimeout(() => go('chapter-complete', { chapterId: ch.id }), 900);
+            } else {
+              setTimeout(() => go('mission', { chapterId: ch.id, missionIndex: index + 1 }), 900);
+            }
+            return result;
+          },
         });
 
-  return h('main', { class: 'screen screen--mission' },
+  const screen = h('main', { class: 'screen screen--mission' },
     // flat full-width top bar: all context (back + chapter · mission N/3)
     // and status (avatar + stars) live here — one header, no duplicates
     topbar({
@@ -89,6 +105,20 @@ export function renderMission({ chapterId, missionIndex } = {}) {
     body
   );
 
+  /** Update the star chip and progress dots after progress changes. */
+  function refreshShellChrome() {
+    const fresh = getChapterProgress(ch.id);
+    const starEl = screen.querySelector('.chip--star__value');
+    if (starEl) starEl.textContent = String(getState().stars);
+    screen.querySelectorAll('.mission-dots li').forEach((li, i) => {
+      li.className = fresh?.missions[i]
+        ? 'is-done'
+        : i === index ? 'is-current' : '';
+    });
+  }
+
+  return screen;
+
   function fallbackScreen() {
     return h('main', { class: 'screen screen--mission' },
       topbar({ title: 'Mission', backTo: 'chapters' }),
@@ -100,23 +130,32 @@ export function renderMission({ chapterId, missionIndex } = {}) {
 
 function onMissionComplete(chapterId, missionIndex, missionCount) {
   const alreadyDone = getChapterProgress(chapterId)?.missions[missionIndex];
+  // ALWAYS record the mission + star in state (idempotent: replays
+  // award nothing extra) so progress dots and the star counter are
+  // correct no matter which path finished the mission.
   completeMission(chapterId, missionIndex);
 
   if (alreadyDone) {
     toast('Replayed! ⭐ (star already earned)');
-    go('chapter-intro', { chapterId });
-    return;
+    return { replayed: true };
   }
 
   emit(Topics.MissionCompleted, { chapterId, missionIndex });
   confetti(40);
   toast('⭐ Mission complete!');
+  return { replayed: false };
+}
 
+/**
+ * Advance after the completion modal's Continue: next mission, or the
+ * chapter badge/medal screen after the final mission. Mirrors the
+ * flow Chapters 1 & 2 use (go('chapter-complete')).
+ */
+function continueAfterComplete(chapterId, missionIndex, missionCount) {
   if (missionIndex + 1 >= missionCount) {
-    // last mission done -> chapter completion flow
-    setTimeout(() => go('chapter-complete', { chapterId }), 900);
+    // last mission done -> chapter badge / medal award screen
+    go('chapter-complete', { chapterId });
   } else {
-    // unlock/continue to the next mission
-    setTimeout(() => go('mission', { chapterId, missionIndex: missionIndex + 1 }), 900);
+    go('mission', { chapterId, missionIndex: missionIndex + 1 });
   }
 }
