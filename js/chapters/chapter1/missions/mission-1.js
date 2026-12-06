@@ -95,7 +95,7 @@ function revealActionsFastPopIn(actionsEl) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Custom icon & celebration helpers                                   */
+/* Custom icon, bag SVG & celebration helpers                         */
 /* ------------------------------------------------------------------ */
 
 export function waterBottleSvg(className = 'm1-bottle-svg') {
@@ -122,6 +122,28 @@ export function waterBottleSvg(className = 'm1-bottle-svg') {
     <rect x="33" y="39" width="3.5" height="3.5" fill="#ffffff"/>
     <rect x="33" y="46" width="3.5" height="3.5" fill="#ffffff"/>
     <rect x="33" y="53" width="3.5" height="3.5" fill="#ffffff"/>
+  `;
+  return svg;
+}
+
+function backpackSvg() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 140');
+  svg.setAttribute('class', 'm1-backpack__svg');
+  svg.setAttribute('aria-hidden', 'true');
+
+  svg.innerHTML = `
+    <path d="M32 34 C28 18 44 12 52 22 L56 28 C46 24 38 28 40 38 Z" fill="#8a5a2b" stroke="#5d3a17" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M88 34 C92 18 76 12 68 22 L64 28 C74 24 82 28 80 38 Z" fill="#8a5a2b" stroke="#5d3a17" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="22" y="34" width="76" height="84" rx="26" fill="#e0653a" stroke="#5d3a17" stroke-width="4"/>
+    <rect x="30" y="42" width="60" height="30" rx="16" fill="#f08a5f" stroke="none" opacity="0.7"/>
+    <path d="M26 62 h68 v18 a10 10 0 0 1 -10 10 h-48 a10 10 0 0 1 -10 -10 Z" fill="#c94f28" stroke="#5d3a17" stroke-width="3"/>
+    <rect x="52" y="78" width="16" height="14" rx="3" fill="#ffd166" stroke="#5d3a17" stroke-width="3"/>
+    <rect x="57" y="82" width="6" height="6" rx="1.5" fill="#5d3a17"/>
+    <path d="M34 96 h52 a8 8 0 0 1 8 8 v6 a8 8 0 0 1 -8 8 h-52 a8 8 0 0 1 -8 -8 v-6 a8 8 0 0 1 8 -8 Z" fill="#f5e6c8" stroke="#5d3a17" stroke-width="3"/>
+    <rect x="14" y="72" width="12" height="26" rx="5" fill="#c94f28" stroke="#5d3a17" stroke-width="3"/>
+    <path d="M50 30 a10 8 0 0 1 20 0" fill="none" stroke="#5d3a17" stroke-width="6" stroke-linecap="round"/>
   `;
   return svg;
 }
@@ -310,24 +332,24 @@ export function render({ onComplete } = {}) {
   }
 
   function nudgeBag() {
-    bagEl.classList.remove('is-nudge');
-    void bagEl.offsetWidth;
-    bagEl.classList.add('is-nudge');
+    backpackEl.classList.remove('is-nudging');
+    void backpackEl.offsetWidth;
+    backpackEl.classList.add('is-nudging');
   }
 
   function bounceBag() {
-    bagEl.classList.remove('is-bounce');
-    void bagEl.offsetWidth;
-    bagEl.classList.add('is-bounce');
+    backpackEl.classList.remove('is-bouncing');
+    void backpackEl.offsetWidth;
+    backpackEl.classList.add('is-bouncing');
   }
 
   function flyToBag(sourceEl, item) {
-    const bagRect = bagEl.getBoundingClientRect();
+    const bagRect = backpackEl.getBoundingClientRect();
     const srcRect = sourceEl.getBoundingClientRect();
     const startX = srcRect.left + srcRect.width / 2;
     const startY = srcRect.top + srcRect.height / 2;
     const endX = bagRect.left + bagRect.width / 2;
-    const endY = bagRect.top + bagRect.height / 2;
+    const endY = bagRect.top + bagRect.height * 0.58;
 
     const ghost = h('div', {
       class: 'm1-flyer',
@@ -342,9 +364,9 @@ export function render({ onComplete } = {}) {
     const anim = ghost.animate(
       [
         { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-        { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.35)`, opacity: 0.2 },
+        { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.25)`, opacity: 0.15 },
       ],
-      { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
     );
     anim.onfinish = () => ghost.remove();
   }
@@ -484,9 +506,10 @@ export function render({ onComplete } = {}) {
 
   const gridEl = h('div', { class: 'm1-grid' }, ...tiles.map(makeTile));
 
-  const bagEl = h('div', { class: 'm1-bag', 'aria-hidden': 'true' },
-    h('span', { class: 'm1-bag__flap' }),
-    h('span', { class: 'm1-bag__pocket' })
+  const backpackEl = h('div', { class: 'm1-backpack' }, backpackSvg());
+  const backpackStage = h('div', { class: 'm1-pack__disk-wrap' },
+    h('div', { class: 'm1-pack__disk', 'aria-hidden': 'true' }),
+    backpackEl,
   );
 
   const slotsEl = h('div', { class: 'm1-slots' },
@@ -515,7 +538,7 @@ export function render({ onComplete } = {}) {
       h('span', { class: 'm1-pack__title' }, 'Your backpack'),
       countBadge
     ),
-    bagEl,
+    backpackStage,
     slotsEl,
     checklistEl,
     h('div', { class: 'm1-bubble', role: 'status' },
@@ -587,7 +610,7 @@ export function render({ onComplete } = {}) {
     if (getComputedStyle(stageEl).position === 'static') {
       stageEl.style.position = 'relative';
     }
-    stageEl.style.overflow = 'visible';
+    stageEl.style.overflow = 'hidden';
 
     stageEl.querySelectorAll('img').forEach((img) => {
       if (root.contains(img)) return;
@@ -661,17 +684,19 @@ function ensureStyles() {
   --m1-muted: #526452;
   --m1-forest: #397653;
   --m1-forest-recess: #2A5945;
+  --m1-pack-disk: #F5E4B0;
   --m1-gold: #F6C85F;
   --m1-gold-deep: #DDA42E;
   --m1-display: "Fredoka", sans-serif;
   --m1-body: "Nunito", sans-serif;
 
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 4;
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: auto;
+  height: 100%;
   box-sizing: border-box;
   background: transparent;
   color: var(--m1-ink);
@@ -682,11 +707,13 @@ function ensureStyles() {
   position: relative;
   z-index: 2;
   width: 100%;
+  height: 100%;
   box-sizing: border-box;
-  padding: 14px 16px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .m1-art-overlay {
@@ -752,13 +779,16 @@ function ensureStyles() {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
   gap: 14px;
-  align-items: start;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
 }
 
 .m1-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+  align-content: center;
 }
 
 .m1-tile {
@@ -768,7 +798,7 @@ function ensureStyles() {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 12px 8px;
+  padding: 10px 8px;
   border: 2px solid rgba(57, 118, 83, 0.16);
   border-radius: 20px;
   background: var(--m1-paper);
@@ -796,8 +826,8 @@ function ensureStyles() {
 }
 
 .m1-tile__disk {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 18px;
   display: flex;
   align-items: center;
@@ -808,9 +838,9 @@ function ensureStyles() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  font-size: 38px;
+  width: 36px;
+  height: 36px;
+  font-size: 34px;
   line-height: 1;
 }
 
@@ -896,11 +926,11 @@ function ensureStyles() {
   background: var(--m1-forest);
   color: #fff;
   border-radius: 24px;
-  padding: 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   box-shadow: 0 10px 22px rgb(52 68 59 / 30%);
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
@@ -934,55 +964,55 @@ function ensureStyles() {
   border-radius: 999px;
 }
 
-.m1-bag {
+.m1-pack__disk-wrap {
   position: relative;
-  width: 68px;
-  height: 60px;
-  border-radius: 16px 16px 20px 20px;
-  background: #224A39;
-  border: 2px solid rgba(255, 255, 255, 0.22);
+  width: 112px;
+  height: 112px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding-bottom: 8px;
 }
 
-.m1-bag__flap {
+.m1-pack__disk {
   position: absolute;
-  top: 0;
-  left: 6px;
-  right: 6px;
-  height: 20px;
-  border-radius: 12px 12px 8px 8px;
-  background: var(--m1-gold);
+  inset: 0;
+  border-radius: 999px;
+  background: var(--m1-pack-disk);
 }
 
-.m1-bag__pocket {
-  width: 34px;
-  height: 16px;
-  border-radius: 6px;
-  background: var(--m1-forest-recess);
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
+.m1-backpack {
+  position: relative;
+  z-index: 2;
+  width: 78px;
+  transition: transform 150ms var(--ease-bounce);
 }
 
-.m1-bag.is-bounce {
-  animation: m1-bounce 340ms var(--ease-bounce);
+.m1-backpack__svg {
+  width: 100%;
+  height: auto;
+  display: block;
 }
 
-@keyframes m1-bounce {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.14, 0.9); }
-  100% { transform: scale(1); }
+.m1-backpack.is-bouncing {
+  animation: m1-bag-bounce 560ms var(--ease-bounce);
 }
 
-.m1-bag.is-nudge {
-  animation: m1-nudge 320ms ease;
+@keyframes m1-bag-bounce {
+  0%   { transform: translateY(0) scale(1); }
+  25%  { transform: translateY(-9px) scale(1.08, 0.94); }
+  45%  { transform: translateY(2px) scale(0.96, 1.05); }
+  65%  { transform: translateY(-4px) scale(1.03, 0.98); }
+  100% { transform: translateY(0) scale(1); }
 }
 
-@keyframes m1-nudge {
-  0%, 100% { transform: rotate(0deg); }
-  30% { transform: rotate(-6deg); }
-  70% { transform: rotate(6deg); }
+.m1-backpack.is-nudging {
+  animation: m1-bag-nudge 460ms ease;
+}
+
+@keyframes m1-bag-nudge {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  30% { transform: translateX(-8px) rotate(-4deg); }
+  60% { transform: translateX(6px) rotate(3deg); }
 }
 
 .m1-slots {
@@ -994,8 +1024,8 @@ function ensureStyles() {
 }
 
 .m1-slot {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   background: rgba(255, 252, 243, 0.16);
   border: 1.5px dashed rgba(255, 255, 255, 0.38);
@@ -1021,9 +1051,9 @@ function ensureStyles() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  font-size: 22px;
   line-height: 1;
 }
 
@@ -1040,7 +1070,7 @@ function ensureStyles() {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .m1-check {
@@ -1091,7 +1121,7 @@ function ensureStyles() {
   border-radius: 14px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #F5E4B0;
+  background: var(--m1-pack-disk);
   position: relative;
 }
 
@@ -1148,23 +1178,24 @@ function ensureStyles() {
 .m1-bubble__actions {
   position: relative;
   z-index: 5;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 8px;
+  margin-top: 4px;
   pointer-events: auto;
   transform-origin: left center;
 }
 
 .m1-replay-btn {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   border: 2px solid rgba(57, 118, 83, 0.32);
   background: var(--m1-paper);
   color: var(--m1-ink);
   font-family: var(--m1-display);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -1187,15 +1218,16 @@ function ensureStyles() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 34px;
   flex-shrink: 0;
-  padding: 5px 11px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 2px solid var(--m1-gold-deep);
   background: var(--m1-gold);
   color: var(--m1-ink);
   font-family: var(--m1-display);
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.1;
   cursor: pointer;
   pointer-events: auto;
