@@ -92,6 +92,13 @@
   flex-shrink: 0;
 }
 
+/* mute toggle for synthesized game sounds */
+.topbar__mute {
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 /* ---- Status pills / chips ---- */
 .chip {
   display: inline-flex;

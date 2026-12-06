@@ -5,17 +5,23 @@
  * Left/Right fork navigation through 5 fork scenes. The first four
  * encounters are shuffled at the start of every playthrough; fork 5
  * (brush vs waterfall) is always the fixed finale leading to the
- * waterfall. The player taps the LEFT or RIGHT path — either on the
- * picture's left/right path zones directly, or the big Left/Right
- * choice buttons. Picking the hazard side (hornets, rapids,
- * landslide, ...) shows a gentle warning and lets them choose again;
- * picking the safe side transitions to the next fork. After fork 5
- * the scene swaps to the waterfall and the mission completes.
+ * waterfall.
+ *
+ * Scout tools & feedback:
+ *   - 🔭 Scout Binoculars toggle (bottom center): moving the pointer
+ *     over the scene shows a dual-circle lens overlay with a 1.45x
+ *     zoomed view; hovering a path reveals a scout clue pill.
+ *   - Correct choice: sparkle transition (SFX + zoom + golden
+ *     particles) cross-fades into the next fork.
+ *   - Wrong choice: red warning vignette + banner shake + SFX error.
  */
 
 import { h } from '/js/game/core/dom.js';
 import { emit, Topics } from '/js/game/core/events.js';
-import { whenAttached, attachScene, sceneSpeech, say, pulseScene, wiggle } from './scene.js';
+import { SFX } from '/js/game/sfx.js';
+import { getState } from '/js/game/core/state.js';
+import { explorer } from '/js/game/components/explorer.js';
+import { whenAttached, attachScene, sceneSpeech, say, wiggle, completionModal, storyIntro } from './scene.js';
 
 /** The first four encounters get shuffled each playthrough. */
 const EARLY_FORKS = [
@@ -25,6 +31,10 @@ const EARLY_FORKS = [
     safeLine: 'Left across the sturdy bridge — well done! 🌉',
     hazard: 'right',
     hazardLine: 'Those tangled vines are too thick — take the bridge on the left!',
+    clues: {
+      left: 'Fresh bootprints on the sturdy bridge — a safe crossing! 🌉',
+      right: 'Tangled thick vines block the whole path! 🌿',
+    },
   },
   {
     url: '/assets/img/hutan-rimba/fork2_clear_vs_hornets.jpg',
@@ -32,6 +42,10 @@ const EARLY_FORKS = [
     safeLine: 'Left on the clear path — smart choice! ✅',
     hazard: 'right',
     hazardLine: 'Buzz buzz — hornets live on that side! Try the clear path on the left!',
+    clues: {
+      left: 'A clear, well-worn trail — easy walking! 👣',
+      right: 'Buzzing hornet nest in the bushes! 🐝',
+    },
   },
   {
     url: '/assets/img/hutan-rimba/fork3_rapids_vs_clear.jpg',
@@ -39,6 +53,10 @@ const EARLY_FORKS = [
     safeLine: 'Right on the clear trail — let\'s keep going! ✅',
     hazard: 'left',
     hazardLine: 'Those rapids are way too fast! Take the clear path on the right!',
+    clues: {
+      left: 'Foaming white rapids — way too fast to cross! 🌊',
+      right: 'A clear, dry trail ahead — safe steps! 👣',
+    },
   },
   {
     url: '/assets/img/hutan-rimba/fork4_clear_vs_landslide.jpg',
@@ -46,6 +64,10 @@ const EARLY_FORKS = [
     safeLine: 'Left past the landslide — good eye, Ranger! ✅',
     hazard: 'right',
     hazardLine: 'Careful — that hillside could slide! The clear path is on the left!',
+    clues: {
+      left: 'A clear, firm path — solid ground! 👣',
+      right: 'Loose rocks & cracked mud overhang — it could slide! ⚠️',
+    },
   },
 ];
 
@@ -56,6 +78,10 @@ const FINAL_FORK = {
   safeLine: 'Right toward the waterfall — you did it! 💦',
   hazard: 'left',
   hazardLine: 'That brush is too scratchy! The waterfall trail is on the right!',
+  clues: {
+    left: 'Dense scratchy brush — too thick to pass! 🌵',
+    right: 'You can hear the waterfall down this trail! 💦',
+  },
 };
 
 const WATERFALL_URL = '/assets/img/hutan-rimba/hutan-waterfall-empty.jpg';
@@ -71,6 +97,8 @@ function shuffled(arr) {
 
 export function mission2({ chapterId, missionIndex, onComplete }) {
   let fork = 0;
+  let done = false;
+  let binocularsOn = false;
 
   // randomised encounter order, finale fixed
   const FORKS = [...shuffled(EARLY_FORKS), FINAL_FORK];
@@ -88,10 +116,31 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     // trail progress dots live INSIDE the speech banner (below the
     // narrator line) so the two never overlap
     const dots = h('div', { class: 'hr-trail-dots', 'aria-label': 'Trail progress' });
-    speech.append(dots);
-    renderDots();
 
-    // clickable left/right path zones directly on the fork image
+    // the chosen scout character stands at the fork, facing the two
+    // paths; fades out while looking through the binoculars
+    const scout = h('div', {
+      class: 'hr-scout',
+      'aria-hidden': 'true',
+    },
+      explorer(getState().characterId, { size: 100, showName: false, frameless: true })
+    );
+
+    function startGameplay() {
+      speech.append(dots);
+      renderDots();
+      overlay.append(scout);
+    }
+
+    // pre-mission storybook intro over a dimmed backdrop
+    overlay.append(storyIntro({
+      missionTitle: 'The Jungle Trail Adventure',
+      story: 'Deep in Hutan Rimba, the jungle trail splits into tricky paths! Use your Scout Binoculars to check for hidden dangers and guide your scout safely to the Hidden Waterfall.',
+      onStart: startGameplay,
+    }));
+
+    // clickable left/right path zones directly on the fork image —
+    // fully transparent (no border, tint or shadow)
     const zoneL = h('button', {
       class: 'hr-zone hr-zone--left',
       'aria-label': 'Take the left path',
@@ -104,26 +153,113 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     });
     overlay.append(zoneL, zoneR);
 
-    // big clear Left/Right choice buttons
+    // larger circular Left/Right arrow badges at the bottom corners
     const btnL = h('button', {
-      class: 'hr-dir hr-dir--left',
-      'aria-label': 'Left',
+      class: 'hr-dir-sm hr-dir-sm--left',
+      'aria-label': 'Go left',
+      title: 'Left',
       onclick: () => choose('left', btnL),
-    },
-      h('span', { class: 'hr-dir__icon' }, '⬅️'),
-      h('span', { class: 'hr-dir__label' }, 'Left')
-    );
+    }, '⬅');
     const btnR = h('button', {
-      class: 'hr-dir hr-dir--right',
-      'aria-label': 'Right',
+      class: 'hr-dir-sm hr-dir-sm--right',
+      'aria-label': 'Go right',
+      title: 'Right',
       onclick: () => choose('right', btnR),
-    },
-      h('span', { class: 'hr-dir__icon' }, '➡️'),
-      h('span', { class: 'hr-dir__label' }, 'Right')
-    );
+    }, '➡');
     overlay.append(btnL, btnR);
 
-    let done = false;
+    /* --- 🔭 Scout Binoculars ------------------------------------- */
+
+    // dual-circle lens overlay: darkened vignette outside, zoomed
+    // view inside the lenses. The scout clue pill lives OUTSIDE the
+    // overflow:hidden lens mask (as a sibling) so it is never clipped.
+    // The whole overlay is pointer-events: none so the bottom
+    // controls stay clickable while scouting.
+    const LENS_W = 340;
+    const LENS_H = 190;
+    const LENS_RADIUS = LENS_H / 2;
+    const ZOOM = 1.45;
+
+    const clue = h('p', { class: 'hr-bino__clue', 'aria-hidden': 'true' });
+    const lens = h('div', { class: 'hr-bino', 'aria-hidden': 'true' },
+      h('div', { class: 'hr-bino__vignette' }),
+      h('div', { class: 'hr-bino__lens' },
+        h('div', { class: 'hr-bino__zoom' })
+      ),
+      // clue pill rendered below the lenses, following their position
+      clue
+    );
+
+    /** Turn binocular mode on/off from any entry point. */
+    function setBinoculars(on) {
+      binocularsOn = on;
+      binoBtn.setAttribute('aria-pressed', String(on));
+      binoBtn.textContent = on ? '✕ Exit Binoculars' : '🔭 Scout Binoculars';
+      binoBtn.classList.toggle('is-active', on);
+      SFX.playPop();
+      // first-person view: the scout fades out while scouting
+      scout.classList.toggle('is-hidden', on);
+      if (on) {
+        overlay.append(lens);
+        say(speech, '🔭 Binoculars on! Move over each path to scout for clues!');
+      } else {
+        lens.remove();
+        say(speech, 'Binoculars off — choose your path! 🧭');
+      }
+    }
+
+    const binoBtn = h('button', {
+      class: 'btn hr-bino-toggle',
+      'aria-label': 'Toggle scout binoculars',
+      'aria-pressed': 'false',
+      title: 'Scout Binoculars',
+      onclick: () => setBinoculars(!binocularsOn),
+    }, '🔭 Scout Binoculars');
+    overlay.append(binoBtn);
+
+    // pressing Escape exits binocular mode
+    const onKeydown = (e) => {
+      if (e.key === 'Escape' && binocularsOn) setBinoculars(false);
+    };
+    window.addEventListener('keydown', onKeydown);
+
+    // move the lenses with the pointer; reveal clues over a path
+    function onBinoMove(e) {
+      if (!binocularsOn) return;
+      const rect = frame.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+
+      // centre the lens box on the pointer
+      const lensEl = lens.querySelector('.hr-bino__lens');
+      lensEl.style.left = `${relX - LENS_W / 2}px`;
+      lensEl.style.top = `${relY - LENS_H / 2}px`;
+
+      // the clue pill tracks the same spot, floating below the lenses
+      // (it lives outside the overflow-hidden lens mask)
+      clue.style.left = `${relX}px`;
+      clue.style.top = `${relY}px`;
+
+      // the zoomed layer is sized 1.45x the scene and offset so the
+      // point under the cursor stays centred in the lens
+      const zoom = lens.querySelector('.hr-bino__zoom');
+      zoom.style.backgroundImage = frame.style.backgroundImage;
+      zoom.style.backgroundSize = `${rect.width * ZOOM}px ${rect.height * ZOOM}px`;
+      zoom.style.backgroundPosition = `${-(relX * ZOOM - LENS_RADIUS)}px ${-(relY * ZOOM - LENS_RADIUS)}px`;
+
+      // scout clue: left half of the scene vs right half (0.48 split)
+      const f = FORKS[fork];
+      const side = relX < rect.width * 0.48 ? 'left' : 'right';
+      const arrow = side === 'left' ? '⬅' : '➡';
+      const trail = side === 'left' ? 'Left trail' : 'Right trail';
+      clue.replaceChildren(`${arrow} ${trail}: ${f.clues[side]}`);
+      clue.classList.toggle('is-left', side === 'left');
+    }
+
+    frame.addEventListener('pointermove', onBinoMove);
+    frame.addEventListener('mousemove', onBinoMove);
+
+    /* --- choosing a path ------------------------------------------ */
 
     function choose(dir, el) {
       if (done) return;
@@ -132,28 +268,74 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       emit(Topics.MissionStarted, { chapterId, missionIndex });
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct });
 
+      // picking either arrow exits binocular mode automatically
+      if (binocularsOn) setBinoculars(false);
+
       if (correct) {
         say(speech, f.safeLine);
-        pulseScene(frame);
         fork += 1;
         if (fork < FORKS.length) {
-          frame.style.backgroundImage = `url("${FORKS[fork].url}")`;
-          renderDots();
+          travelTo(FORKS[fork].url, renderDots);
         } else {
           done = true;
           say(speech, 'You reached the waterfall! Jungle Navigator Star! ⭐');
-          frame.style.backgroundImage = `url("${WATERFALL_URL}")`;
-          pulseScene(frame);
-          [zoneL, zoneR, btnL, btnR, dots].forEach((n) => n.remove());
-          setTimeout(() => {
-            overlay.remove();
-            finish();
-          }, 1800);
+          travelTo(WATERFALL_URL, () => {
+            [zoneL, zoneR, btnL, btnR, binoBtn, lens, dots, scout].forEach((n) => n.remove());
+            window.removeEventListener('keydown', onKeydown);
+            // the waterfall's rushing water greets the arrival
+            SFX.playWaterfall();
+            setTimeout(() => {
+              overlay.remove();
+              finish();
+            }, 1600);
+          });
         }
       } else {
-        say(speech, f.hazardLine);
+        SFX.playError();
+        say(speech, f.hazardLine, true);
+        redWarning();
         wiggle(el);
       }
+    }
+
+    /** Sparkle + zoom transition into the next scene. */
+    function travelTo(url, after) {
+      SFX.playSparkleTransition();
+      // zoom the current background while sparkles rain, then swap
+      frame.classList.add('is-traveling');
+      spawnSparkles();
+      setTimeout(() => {
+        frame.style.backgroundImage = `url("${url}")`;
+        frame.classList.remove('is-traveling');
+        after?.();
+      }, 650);
+    }
+
+    /** 14-18 golden sparkle particles across the trail. */
+    function spawnSparkles() {
+      const count = 14 + Math.floor(Math.random() * 5); // 14..18
+      for (let i = 0; i < count; i++) {
+        const s = h('span', { class: 'hr-sparkle', 'aria-hidden': 'true' }, '✨');
+        s.style.left = `${8 + Math.random() * 84}%`;
+        s.style.top = `${15 + Math.random() * 65}%`;
+        s.style.animationDelay = `${Math.random() * 0.4}s`;
+        s.style.fontSize = `${16 + Math.random() * 16}px`;
+        overlay.append(s);
+        setTimeout(() => s.remove(), 1400);
+      }
+    }
+
+    /** Pulsing red vignette + banner shake on a wrong choice. */
+    function redWarning() {
+      frame.classList.remove('is-danger');
+      void frame.offsetWidth;
+      frame.classList.add('is-danger');
+      setTimeout(() => frame.classList.remove('is-danger'), 700);
+
+      speech.classList.remove('is-shaking');
+      void speech.offsetWidth;
+      speech.classList.add('is-shaking');
+      setTimeout(() => speech.classList.remove('is-shaking'), 600);
     }
 
     function renderDots() {
@@ -165,13 +347,16 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     }
 
     function finish() {
+      SFX.playFanfare();
       root.replaceChildren(
-        h('div', { class: 'hr-done' },
-          h('span', { class: 'hr-done__star', role: 'img', 'aria-label': 'Jungle Navigator Star earned' }, '⭐'),
-          h('h2', { class: 'hr-done__title' }, 'Jungle Navigator Star!'),
-          h('p', { class: 'hr-done__text' }, 'You read every fork and found the waterfall!'),
-          h('button', { class: 'btn btn--primary btn--big', onclick: () => onComplete() }, 'Continue ▶')
-        )
+        completionModal({
+          starLabel: 'Jungle Navigator Star earned',
+          title: 'Jungle Navigator Star!',
+          text: 'You read every fork and found the waterfall!',
+          chapterId,
+          missionIndex,
+          onComplete,
+        })
       );
     }
   });
