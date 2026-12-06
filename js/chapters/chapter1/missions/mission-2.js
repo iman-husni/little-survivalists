@@ -1,67 +1,107 @@
 /**
  * mission-2.js — Pekan Ceria · Mission 2: "Needs or Wants?"
  *
- * Gameplay (swipe card mechanic, from the approved design reference):
- *   - A shuffled round of 4 items (2 needs + 2 wants from an 8+ pool)
- *     is drawn each render, avoiding the exact previous round.
- *   - ONE spotlight card at a time ("SORT THIS ITEM"). The child can
- *     SWIPE/DRAG the card LEFT (WANT, amber) or RIGHT (NEED, green)
- *     with pointer events, or tap the WANT/NEED buttons below.
- *   - While dragging, the card tilts toward the chosen side and a
- *     floating "WANT!" / "NEED!" stamp badge appears on it; side
- *     arrows glow as direction indicators.
- *   - Short swipes spring back to center with no penalty.
- *   - Correct sort: the card flies off in that direction, the item's
- *     short reason shows in the character bubble, progress advances.
- *   - Wrong sort: the card springs back with a gentle wobble and
- *     encouraging retry guidance — progress unchanged.
- *   - All 4 sorted -> celebratory message -> onComplete().
+ * Gameplay:
+ *   - Draws a shuffled round of 4 items (2 needs + 2 wants from an
+ *     expanded pool with theme variety), avoiding exact round repeats.
+ *   - ONE spotlight card at a time ("SORT THIS ITEM"). Players can
+ *     SWIPE/DRAG LEFT (WANT, gold) or RIGHT (NEED, forest), or tap/drop
+ *     onto the WANT / NEED baskets below.
+ *   - Short swipes spring back with no penalty; wrong sorts wobble
+ *     gently with encouraging retry guidance; right sorts fly off and
+ *     advance progress -> confetti + "Good job!" bubble message ->
+ *     onComplete() after 4 items.
  *
- * Layout: one screen, no vertical scrolling on desktop/landscape —
- * the mission root is a 100dvh flex column; behind it the Pekan Ceria
- * environment renders as a full-bleed blurred backdrop with a warm
- * cream overlay.
- *
- * Styles are injected at runtime, namespaced under .m2-, so the
- * mission stays fully inside its chapter folder.
+ * Layout & Styling:
+ *   - Anchors inside .screen--mission .stage so the Pekan Ceria
+ *     picture acts as the background and gameplay sits IN FRONT of it.
+ *   - Styles are injected at runtime under .m2-*.
  */
 
 import { h } from '/js/game/core/dom.js';
 import { getState } from '/js/game/core/state.js';
 import { explorer } from '/js/game/components/explorer.js';
+import * as feedbackComp from '/js/game/components/feedback.js';
+import { waterBottleSvg, renderIcon } from './mission-1.js';
 
 /* ------------------------------------------------------------------ */
-/* Item pool                                                           */
+/* Celebration & item pool data                                       */
 /* ------------------------------------------------------------------ */
+
+function triggerConfetti(count = 60) {
+  if (typeof feedbackComp?.confetti === 'function') {
+    feedbackComp.confetti(count);
+    return;
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const colors = ['#F6C85F', '#397653', '#FF7B54', '#5BC0EB', '#FFE8B8'];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'm2-confetti-piece';
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.backgroundColor = colors[i % colors.length];
+    piece.style.width = `${6 + Math.random() * 6}px`;
+    piece.style.height = `${10 + Math.random() * 8}px`;
+    document.body.append(piece);
+
+    const driftX = (Math.random() - 0.5) * 180;
+    const fallY = window.innerHeight + 60;
+    const rot = (Math.random() - 0.5) * 720;
+    const anim = piece.animate(
+      [
+        { transform: 'translate(0, -20px) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${driftX}px, ${fallY}px) rotate(${rot}deg)`, opacity: 0 },
+      ],
+      {
+        duration: 950 + Math.random() * 500,
+        delay: Math.random() * 180,
+        easing: 'cubic-bezier(0.25, 0.8, 0.4, 1)',
+      }
+    );
+    anim.onfinish = () => piece.remove();
+  }
+}
+
+const THEMES = [
+  { id: 'adventure', label: '🎒 Day Trip' },
+  { id: 'rainy', label: '🌧️ Rainy Day' },
+  { id: 'sunny', label: '☀️ Sunny Outing' },
+];
+
+const WATER_BOTTLE_ICON = (cls) => waterBottleSvg(cls || 'm2-bottle-svg');
 
 const POOL = {
   need: [
-    { id: 'water', label: 'Water bottle', icon: '💧', why: 'Water keeps us healthy and strong on a hot day!' },
+    { id: 'water', label: 'Water bottle', icon: WATER_BOTTLE_ICON, why: 'Water keeps us healthy and strong on a hot day!' },
     { id: 'rice', label: 'Rice', icon: '🍚', why: 'Food gives us energy to play all day!' },
     { id: 'fruit', label: 'Fruit', icon: '🍎', why: 'Fruit keeps our bodies strong and healthy!' },
     { id: 'raincoat', label: 'Raincoat', icon: '🧥', why: 'A raincoat keeps us dry and safe in the rain!' },
+    { id: 'bandage', label: 'Plaster', icon: '🩹', why: 'A plaster helps protect a small scrape or cut!' },
+    { id: 'bread', label: 'Bread', icon: '🍞', why: 'Bread is a steady food that helps keep us full!' },
   ],
   want: [
     { id: 'toy', label: 'Toy car', icon: '🚗', why: 'Toys are fun, but we can play without them!' },
     { id: 'chocolate', label: 'Chocolate', icon: '🍫', why: 'Chocolate is yummy, but it is a treat, not a need!' },
     { id: 'balloon', label: 'Balloon', icon: '🎈', why: 'A balloon is fun, but we do not need it to stay safe!' },
     { id: 'stickers', label: 'Stickers', icon: '✨', why: 'Stickers are pretty, but they are just for fun!' },
+    { id: 'icecream', label: 'Ice cream', icon: '🍦', why: 'Ice cream is a sweet treat, not a daily need!' },
+    { id: 'gamepad', label: 'Game pad', icon: '🎮', why: 'Games are fun extras, not something we need!' },
   ],
 };
 
-/** Remembers the previous round's signature to avoid exact repeats. */
 let lastRoundSig = null;
 
-/** Pick 2 needs + 2 wants, shuffled; avoid repeating the prior round. */
 function pickRound() {
+  const theme = THEMES[Math.floor(Math.random() * THEMES.length)];
   for (let attempt = 0; attempt < 8; attempt++) {
     const needs = shuffle([...POOL.need]).slice(0, 2);
     const wants = shuffle([...POOL.want]).slice(0, 2);
-    const round = shuffle([...needs, ...wants]);
-    const sig = round.map((r) => r.id).join(',');
+    const items = shuffle([...needs, ...wants]);
+    const sig = `${theme.id}:${items.map((r) => r.id).join(',')}`;
     if (sig !== lastRoundSig || attempt === 7) {
       lastRoundSig = sig;
-      return round;
+      return { theme, items };
     }
   }
 }
@@ -79,26 +119,26 @@ function shuffle(arr) {
 /* Render                                                              */
 /* ------------------------------------------------------------------ */
 
-export function render({ onComplete }) {
+export function render({ onComplete } = {}) {
   ensureStyles();
 
-  const round = pickRound();
+  const { theme, items: round } = pickRound();
   let index = 0;
   let finished = false;
-  let busy = false; // true while a fly-off/spring-back plays
+  let busy = false;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* --- header ------------------------------------------------------- */
+  /* --- progress counter --------------------------------------------- */
 
   const counter = h('span', { class: 'm2-progress__count' }, `1 of ${round.length}`);
 
-  /* --- swipe card ---------------------------------------------------- */
+  /* --- calmer spotlight card ---------------------------------------- */
 
-  const itemIcon = h('span', { class: 'm2-item__icon' }, round[0].icon);
+  const itemIconSlot = h('div', { class: 'm2-item__medallion', 'aria-hidden': 'true' },
+    renderIcon(round[0].icon, 'm2-item__icon')
+  );
   const itemLabel = h('span', { class: 'm2-item__label' }, round[0].label);
-
-  // floating directional stamp badge (hidden until dragged)
   const stamp = h('span', { class: 'm2-item__stamp', 'aria-hidden': 'true' }, '');
 
   const card = h('div', {
@@ -108,14 +148,14 @@ export function render({ onComplete }) {
   },
     h('span', { class: 'm2-item__tag' }, 'SORT THIS ITEM'),
     stamp,
-    itemIcon,
+    itemIconSlot,
     itemLabel,
   );
 
-  /* --- direction indicators ------------------------------------------- */
+  /* --- direction indicators + spotlight stage --------------------- */
 
-  const leftArrow = h('span', { class: 'm2-arrow m2-arrow--left', 'aria-hidden': 'true' }, '⬅️ WANT');
-  const rightArrow = h('span', { class: 'm2-arrow m2-arrow--right', 'aria-hidden': 'true' }, 'NEED ➡️');
+  const leftArrow = h('span', { class: 'm2-arrow m2-arrow--left', 'aria-hidden': 'true' }, '← WANT');
+  const rightArrow = h('span', { class: 'm2-arrow m2-arrow--right', 'aria-hidden': 'true' }, 'NEED →');
 
   const stage = h('div', { class: 'm2-stage' },
     leftArrow,
@@ -123,7 +163,7 @@ export function render({ onComplete }) {
     rightArrow,
   );
 
-  /* --- tap fallback buttons -------------------------------------------- */
+  /* --- WANT & NEED baskets ------------------------------------------ */
 
   const wantBtn = choicePanel('want', 'WANT', 'Fun extras, not essential right now', '⭐', 'left');
   const needBtn = choicePanel('need', 'NEED', 'Things we need to stay healthy & safe', '🛡️', 'right');
@@ -135,23 +175,37 @@ export function render({ onComplete }) {
       'aria-label': title,
       onclick: () => busy || sort(kind),
     },
-      h('span', { class: 'm2-choice__badge', 'aria-hidden': 'true' }, badge),
-      h('span', { class: 'm2-choice__title' }, title),
-      h('span', { class: 'm2-choice__sub' }, subtitle),
+      h('span', { class: 'm2-choice__medallion', 'aria-hidden': 'true' },
+        h('span', { class: 'm2-choice__badge' }, badge),
+      ),
+      h('span', { class: 'm2-choice__copy' },
+        h('span', { class: 'm2-choice__title' }, title),
+        h('span', { class: 'm2-choice__sub' }, subtitle),
+      ),
+      h('span', { class: 'm2-choice__chevron', 'aria-hidden': 'true' }, '›'),
     );
   }
 
-  /* --- feedback bubble ------------------------------------------------- */
+  /* --- feedback bubble + adopted character portrait --------------- */
 
-  const feedbackText = h('span', {}, 'Is this a NEED or a WANT for your trip?');
+  const feedbackText = h('span', {}, `Is ${round[0].label} a NEED or a WANT for your trip?`);
 
-  /* --- swipe handling (pointer events, touch + mouse) ------------------ */
+  const portraitSlot = h('div', { class: 'm2-buddy' },
+    explorer(getState().characterId, { showName: false, frameless: true })
+  );
 
-  const SWIPE_THRESHOLD = 90; // px of horizontal drag before release commits
+  /* --- swipe handling (pointer events, touch + mouse) --------------- */
+
+  const SWIPE_THRESHOLD = 85;
   let dragging = false;
   let startX = 0;
   let startY = 0;
   let curX = 0;
+
+  function syncBasketHighlight(dir) {
+    wantBtn.classList.toggle('is-targeted', dir === 'want');
+    needBtn.classList.toggle('is-targeted', dir === 'need');
+  }
 
   card.addEventListener('pointerdown', (e) => {
     if (busy || finished) return;
@@ -168,17 +222,17 @@ export function render({ onComplete }) {
     curX = e.clientX;
     const dx = curX - startX;
     const dy = e.clientY - startY;
-    // clamp so the card cannot be dragged off vertically or too far
-    const clampedDx = Math.max(-200, Math.min(200, dx));
-    const tilt = Math.max(-10, Math.min(10, dx / 14));
+    const clampedDx = Math.max(-180, Math.min(180, dx));
+    const tilt = Math.max(-9, Math.min(9, dx / 15));
 
     card.style.transition = 'none';
-    card.style.transform = `translate(${clampedDx}px, ${Math.max(-40, Math.min(40, dy / 3))}px) rotate(${tilt}deg)`;
+    card.style.transform = `translate(${clampedDx}px, ${Math.max(-32, Math.min(32, dy / 3))}px) rotate(${tilt}deg)`;
 
-    // directional feedback: tilt glow + stamp badge
-    const dir = dx < 0 ? 'want' : dx > 0 ? 'need' : null;
-    card.classList.toggle('leans-want', dx < -18);
-    card.classList.toggle('leans-need', dx > 18);
+    const dir = dx < -18 ? 'want' : dx > 18 ? 'need' : null;
+    card.classList.toggle('leans-want', dir === 'want');
+    card.classList.toggle('leans-need', dir === 'need');
+    syncBasketHighlight(dir);
+
     if (dir) {
       stamp.textContent = dir === 'want' ? 'WANT!' : 'NEED!';
       stamp.classList.toggle('is-want', dir === 'want');
@@ -198,12 +252,12 @@ export function render({ onComplete }) {
     dragging = false;
     card.releasePointerCapture?.(e.pointerId);
     card.classList.remove('is-dragging');
+    syncBasketHighlight(null);
 
     const dx = curX - startX;
     card.style.transition = '';
     card.style.transform = '';
 
-    // below threshold: spring back to center, no penalty
     if (Math.abs(dx) < SWIPE_THRESHOLD) {
       springBack();
       return;
@@ -214,18 +268,18 @@ export function render({ onComplete }) {
   card.addEventListener('pointerup', endDrag);
   card.addEventListener('pointercancel', endDrag);
 
-  /** Spring the card back to center (also used after wrong answers). */
   function springBack(withWobble = false) {
     stamp.classList.remove('is-visible');
     leftArrow.classList.remove('is-active');
     rightArrow.classList.remove('is-active');
+    syncBasketHighlight(null);
     card.classList.remove('leans-want', 'leans-need');
     card.classList.add('is-springing');
     if (withWobble) card.classList.add('is-wobbling');
-    setTimeout(() => card.classList.remove('is-springing', 'is-wobbling'), 480);
+    setTimeout(() => card.classList.remove('is-springing', 'is-wobbling'), 460);
   }
 
-  /* --- sorting logic ---------------------------------------------------- */
+  /* --- sorting logic ------------------------------------------------ */
 
   function sort(kind) {
     if (finished || busy) return;
@@ -235,29 +289,26 @@ export function render({ onComplete }) {
     const itemKind = item.id && POOL.need.some((n) => n.id === item.id) ? 'need' : 'want';
 
     if (kind !== itemKind) {
-      // wrong sort: spring back + gentle wobble + retry guidance
       say('Take another look! Would this help you stay healthy or safe on your trip?');
       springBack(true);
       return;
     }
 
-    // correct: fly the card off in the swipe direction
     busy = true;
     say(item.why);
     flyOff(kind);
   }
 
-  /** Fly the card off-screen in the sorted direction, then advance. */
   function flyOff(kind) {
     const dir = kind === 'want' ? -1 : 1;
     if (reduceMotion) {
       afterAdvance();
       return;
     }
-    card.style.transition = 'transform 420ms ease-in, opacity 420ms ease-in';
-    card.style.transform = `translate(${dir * 110}vw, -6dvh) rotate(${dir * 24}deg)`;
+    card.style.transition = 'transform 380ms ease-in, opacity 380ms ease-in';
+    card.style.transform = `translate(${dir * 90}vw, -4dvh) rotate(${dir * 20}deg)`;
     card.style.opacity = '0';
-    setTimeout(afterAdvance, 430);
+    setTimeout(afterAdvance, 390);
   }
 
   function afterAdvance() {
@@ -266,14 +317,14 @@ export function render({ onComplete }) {
 
     if (index >= round.length) {
       finished = true;
-      say('All sorted! Great job! 🌟');
-      setTimeout(() => onComplete && onComplete(), 1100);
+      say('Good job! All sorted! 🌟');
+      triggerConfetti(60);
+      setTimeout(() => onComplete && onComplete(), 1200);
       return;
     }
 
-    // reset the card for the next item
     const next = round[index];
-    itemIcon.textContent = next.icon;
+    itemIconSlot.replaceChildren(renderIcon(next.icon, 'm2-item__icon'));
     itemLabel.textContent = next.label;
     card.setAttribute('aria-label', next.label);
     card.style.transition = '';
@@ -281,60 +332,131 @@ export function render({ onComplete }) {
     card.style.opacity = '';
     stamp.classList.remove('is-visible');
     card.classList.remove('leans-want', 'leans-need');
-    // re-pop so the new card feels fresh
     card.classList.remove('is-entering');
     void card.offsetWidth;
     card.classList.add('is-entering');
 
     counter.textContent = `${index + 1} of ${round.length}`;
-    say('Is this a NEED or a WANT for your trip?');
+    say(`Is ${next.label} a NEED or a WANT for your trip?`);
   }
 
   function say(text) {
     feedbackText.textContent = text;
   }
 
-  /* --- screen -------------------------------------------------------------- */
+  /* --- gameplay layered IN FRONT OF screen-mission's stage image --- */
 
-  return h('div', { class: 'm2' },
-    // blurred Pekan Ceria backdrop + warm readable overlay
-    h('div', { class: 'm2-backdrop', 'aria-hidden': 'true' }),
-    h('div', { class: 'm2-veil', 'aria-hidden': 'true' }),
-
+  const root = h('div', { class: 'm2' },
     h('div', { class: 'm2-content' },
-      // header: brand tag + title/prompt | sorting progress
-      h('div', { class: 'm2-banner' },
-        h('div', { class: 'm2-banner__left' },
-          h('span', { class: 'm2-tag' }, '🏕️ LITTLE SURVIVALISTS'),
-          h('p', { class: 'm2-title' }, 'Needs or Wants?'),
-          h('p', { class: 'm2-prompt' }, 'Is this a NEED or a WANT for your trip?'),
+      h('div', { class: 'm2-top-bar' },
+        h('div', { class: 'm2-top-pills' },
+          h('span', { class: 'm2-badge' }, '🏪 Pekan Ceria · Needs or Wants?'),
+          h('span', { class: 'm2-theme-pill' }, theme.label),
         ),
         h('div', { class: 'm2-progress', role: 'status' },
           h('span', { class: 'm2-progress__head' }, 'SORTING PROGRESS'),
           counter,
         ),
       ),
-      // scene caption over the market backdrop
-      h('div', { class: 'm2-caption' },
-        h('span', { class: 'm2-badge' }, '🏪 Pekan Ceria — Neighbourhood market'),
-        h('span', { class: 'm2-hint' }, ' Swipe the card, or tap a button!'),
-      ),
-      // swipe stage with direction indicators
       stage,
-      // tap fallback buttons
       h('div', { class: 'm2-choices' },
         wantBtn,
         needBtn,
       ),
-      // bottom character feedback bubble
       h('div', { class: 'm2-feedback' },
-        h('div', { class: 'm2-buddy', style: { '--explorer-size': '56px' } },
-          explorer(getState().characterId, { showName: false, frameless: true })
-        ),
+        portraitSlot,
         h('div', { class: 'm2-bubble', role: 'status' }, feedbackText),
       ),
     ),
   );
+
+  let hostStage = null;
+  let adoptedExplorer = null;
+  let originalExplorerParent = null;
+  let originalExplorerNextSibling = null;
+
+  function adoptShellCharacter(screen) {
+    if (!screen || adoptedExplorer) return;
+    const shellExplorer = Array.from(screen.querySelectorAll('.explorer')).find(
+      (el) => !portraitSlot.contains(el)
+    );
+    if (!shellExplorer) return;
+
+    const wrapperDiv = shellExplorer.parentElement;
+    adoptedExplorer = shellExplorer;
+    originalExplorerParent = shellExplorer.parentElement;
+    originalExplorerNextSibling = shellExplorer.nextSibling;
+
+    portraitSlot.replaceChildren(shellExplorer);
+
+    if (wrapperDiv && wrapperDiv !== screen && wrapperDiv.children.length === 0) {
+      wrapperDiv.style.display = 'none';
+    }
+  }
+
+  function restoreShellCharacter() {
+    if (!adoptedExplorer || !originalExplorerParent) return;
+    if (originalExplorerParent.style.display === 'none') {
+      originalExplorerParent.style.display = '';
+    }
+    if (originalExplorerNextSibling && originalExplorerNextSibling.parentElement === originalExplorerParent) {
+      originalExplorerParent.insertBefore(adoptedExplorer, originalExplorerNextSibling);
+    } else {
+      originalExplorerParent.append(adoptedExplorer);
+    }
+    adoptedExplorer = null;
+  }
+
+  function applyStageOverlay(stageEl) {
+    if (!stageEl) return;
+    if (getComputedStyle(stageEl).position === 'static') {
+      stageEl.style.position = 'relative';
+    }
+    stageEl.style.overflow = 'hidden';
+
+    stageEl.querySelectorAll('img').forEach((img) => {
+      if (root.contains(img)) return;
+      img.style.filter = 'saturate(0.76)';
+    });
+
+    let overlay = stageEl.querySelector('.m2-art-overlay');
+    if (!overlay) {
+      overlay = h('div', { class: 'm2-art-overlay', 'aria-hidden': 'true' });
+      stageEl.insertBefore(overlay, root);
+    }
+  }
+
+  function mountInFrontOfStage() {
+    if (!root.isConnected) return;
+    const screen = root.closest('.screen--mission');
+    const stageEl = screen?.querySelector('.stage');
+    if (!stageEl) return;
+
+    adoptShellCharacter(screen);
+
+    if (root.parentElement !== stageEl) {
+      hostStage = stageEl;
+      stageEl.append(root);
+    }
+
+    applyStageOverlay(stageEl);
+  }
+
+  const observer = new MutationObserver(() => {
+    if (!root.isConnected && (!hostStage || !hostStage.isConnected)) {
+      restoreShellCharacter();
+      observer.disconnect();
+      window.removeEventListener('resize', mountInFrontOfStage);
+      return;
+    }
+    mountInFrontOfStage();
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', mountInFrontOfStage);
+  requestAnimationFrame(mountInFrontOfStage);
+
+  return root;
 }
 
 /* ------------------------------------------------------------------ */
@@ -347,268 +469,572 @@ function ensureStyles() {
   style.id = 'pc-mission2-styles';
   style.textContent = `
 .m2 {
-  position: relative;
+  --m2-paper: #FFFCF3;
+  --m2-cream: #FFF3D5;
+  --m2-ink: #34443B;
+  --m2-muted: #526452;
+  --m2-forest: #397653;
+  --m2-forest-deep: #27583D;
+  --m2-gold: #F6C85F;
+  --m2-gold-deep: #DDA42E;
+  --m2-shadow-card: 0 8px 18px rgb(89 57 28 / 20%);
+  --m2-shadow-basket: 0 5px 10px rgb(89 57 28 / 17%);
+  --m2-display: "Fredoka", sans-serif;
+  --m2-body: "Nunito", sans-serif;
+
+  position: absolute;
+  inset: 0;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 320px;
+  height: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  color: var(--m2-ink);
+  font-family: var(--m2-body);
 }
 
-/* one-screen, no vertical scroll on desktop/landscape */
-@media (min-width: 768px) and (min-height: 560px) {
-  .m2 {
-    height: 100dvh;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
+.m2-confetti-piece {
+  position: fixed;
+  top: -16px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 9997;
 }
 
-/* full-bleed blurred Pekan Ceria backdrop */
-.m2-backdrop {
+.m2-art-overlay {
   position: absolute;
   inset: 0;
-  background-image: url("/assets/img/environments/pekan-ceria.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  filter: blur(6px);
-  transform: scale(1.06);
-  z-index: -2;
-}
-
-/* warm translucent veil */
-.m2-veil {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg,
-    rgba(255, 248, 227, 0.82) 0%,
-    rgba(255, 244, 213, 0.78) 55%,
-    rgba(255, 248, 227, 0.86) 100%);
-  z-index: -1;
+  background: rgba(255, 243, 213, 0.38);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .m2-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 20px;
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1.6dvh, 14px);
-  flex: 1;
-  min-height: 0;
-  padding: clamp(4px, 1dvh, 10px);
+  justify-content: space-between;
+  gap: 8px;
 }
 
-/* header banner */
-.m2-banner { display: flex; gap: clamp(10px, 2dvw, 18px); align-items: flex-start; flex-wrap: wrap; }
-.m2-banner__left { flex: 1 1 260px; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
-.m2-tag {
-  display: inline-flex; align-self: flex-start; align-items: center; gap: 6px;
-  padding: 3px 12px; border-radius: 999px;
-  background: var(--c-card); border: 2px solid rgba(7, 59, 76, 0.18);
-  font-family: var(--font-display); font-weight: 800; font-size: clamp(0.62rem, 1.1dvh + 0.3rem, 0.78rem);
-  letter-spacing: 0.08em; color: var(--c-ink-soft);
+.m2-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.m2-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.05rem, 2.2dvh + 0.4rem, 1.55rem); color: var(--c-text-title); }
-.m2-prompt { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(0.78rem, 1.4dvh + 0.25rem, 1rem); color: var(--c-ink-soft); }
 
-/* sorting progress */
-.m2-progress {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
-  padding: 6px 14px; border-radius: 14px;
-  background: var(--c-card); border: 3px solid rgba(7, 59, 76, 0.16);
-  box-shadow: var(--sh-soft);
+.m2-top-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.m2-progress__head {
-  font-family: var(--font-display); font-weight: 800; font-size: clamp(0.6rem, 1dvh + 0.2rem, 0.75rem);
-  letter-spacing: 0.1em; color: var(--c-ink-soft);
-}
-.m2-progress__count { font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 2dvh + 0.3rem, 1.35rem); color: var(--c-text-title); }
 
-/* scene caption */
-.m2-caption { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .m2-badge {
-  background: var(--c-card); border: 3px solid var(--c-c1);
-  border-radius: 999px; padding: 4px 14px;
-  font-family: var(--font-display); font-weight: 700; font-size: clamp(0.7rem, 1.2dvh + 0.25rem, 0.9rem);
-  color: var(--c-text-title); box-shadow: var(--sh-soft);
+  background: var(--m2-paper);
+  border: 2px solid var(--m2-forest);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--m2-ink);
+  box-shadow: var(--m2-shadow-basket);
 }
-.m2-hint { font-style: italic; color: var(--c-ink-soft); font-size: clamp(0.7rem, 1.2dvh + 0.25rem, 0.9rem); font-weight: 600; }
 
-/* swipe stage: card + direction indicators */
+.m2-theme-pill {
+  background: var(--m2-cream);
+  border: 2px solid rgba(89, 57, 28, 0.22);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: var(--m2-body);
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--m2-ink);
+  box-shadow: var(--m2-shadow-basket);
+}
+
+.m2-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--m2-paper);
+  border: 2px solid rgba(57, 118, 83, 0.24);
+  box-shadow: var(--m2-shadow-basket);
+}
+
+.m2-progress__head {
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--m2-muted);
+}
+
+.m2-progress__count {
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--m2-ink);
+}
+
+/* Spotlight stage */
 .m2-stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 2dvw, 22px);
-  flex: 1;
-  min-height: 0;
+  gap: 14px;
+  flex-shrink: 0;
 }
-.m2-stage__card-slot { position: relative; flex: 0 0 auto; }
 
-/* direction indicator arrows */
+.m2-stage__card-slot {
+  position: relative;
+  flex: 0 0 auto;
+}
+
 .m2-arrow {
-  display: flex; align-items: center; justify-content: center;
-  padding: 8px 10px;
-  border-radius: 14px;
-  background: var(--c-card);
-  border: 3px solid rgba(7, 59, 76, 0.2);
-  font-family: var(--font-display); font-weight: 800;
-  font-size: clamp(0.62rem, 1.1dvh + 0.25rem, 0.8rem);
-  color: var(--c-ink-soft);
-  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(255, 252, 243, 0.92);
+  border: 2px solid rgba(57, 118, 83, 0.2);
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--m2-ink);
+  opacity: 0.78;
+  box-shadow: var(--m2-shadow-basket);
   transition: opacity 150ms ease, transform 150ms var(--ease-bounce), box-shadow 150ms ease, border-color 150ms ease;
   user-select: none;
 }
-.m2-arrow--left { flex-direction: column; gap: 2px; }
-.m2-arrow--right { flex-direction: column; gap: 2px; }
 
-.m2-arrow.is-active { opacity: 1; transform: scale(1.08); }
+.m2-arrow.is-active {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
 .m2-arrow--left.is-active {
-  border-color: var(--c-orange);
-  box-shadow: 0 0 14px 4px rgba(244, 185, 66, 0.6);
-  color: var(--c-orange-deep);
-}
-.m2-arrow--right.is-active {
-  border-color: var(--c-green);
-  box-shadow: 0 0 14px 4px rgba(76, 175, 80, 0.6);
-  color: var(--c-green-deep);
+  border-color: var(--m2-gold-deep);
+  box-shadow: 0 0 12px 3px rgba(246, 200, 95, 0.65);
 }
 
-/* the swipeable item card */
+.m2-arrow--right.is-active {
+  border-color: var(--m2-forest);
+  box-shadow: 0 0 12px 3px rgba(57, 118, 83, 0.55);
+}
+
+/* Calmer 216 x 228 paper spotlight card */
 .m2-item {
   position: relative;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: clamp(18px, 3.6dvh, 30px) clamp(28px, 5dvh, 46px) clamp(14px, 2.8dvh, 24px);
-  border-radius: 26px;
-  background: radial-gradient(circle at 32% 24%, #fffef8, var(--c-card) 80%);
-  border: 4px solid rgba(255, 253, 247, 0.95);
-  box-shadow: 0 8px 20px rgba(7, 59, 76, 0.2);
+  width: 216px;
+  height: 228px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 16px 14px;
+  border-radius: 28px;
+  background: var(--m2-paper);
+  border: 2px solid rgba(89, 57, 28, 0.14);
+  box-shadow: var(--m2-shadow-card);
   cursor: grab;
-  touch-action: none;          /* pointer swipes: touch + mouse */
+  touch-action: none;
   user-select: none;
   transition: transform 260ms var(--ease-bounce), opacity 200ms ease, box-shadow 150ms ease;
   will-change: transform;
 }
-.m2-item.is-dragging { cursor: grabbing; box-shadow: 0 14px 30px rgba(7, 59, 76, 0.3); }
-.m2-item.is-springing { transition: transform 300ms var(--ease-bounce); }
-.m2-item__tag {
-  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
-  background: var(--c-c4); color: var(--c-ink);
-  font-family: var(--font-display); font-weight: 800; font-size: clamp(0.55rem, 1dvh + 0.2rem, 0.72rem);
-  letter-spacing: 0.08em; padding: 3px 14px; border-radius: 999px;
-  border: 2px solid rgba(7, 59, 76, 0.18); white-space: nowrap;
+
+.m2-item.is-dragging {
+  cursor: grabbing;
+  box-shadow: 0 12px 24px rgb(89 57 28 / 26%);
 }
-.m2-item__icon { font-size: clamp(44px, 9dvh, 64px); line-height: 1; filter: drop-shadow(0 4px 6px rgba(7, 59, 76, 0.25)); pointer-events: none; }
-.m2-item__label { font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 2dvh + 0.3rem, 1.35rem); color: var(--c-text-title); pointer-events: none; }
 
-/* directional glow on the card while dragging */
-.m2-item.leans-want { border-color: var(--c-orange); box-shadow: 0 0 0 5px rgba(244, 185, 66, 0.45), 0 14px 30px rgba(7, 59, 76, 0.3); }
-.m2-item.leans-need { border-color: var(--c-green); box-shadow: 0 0 0 5px rgba(76, 175, 80, 0.45), 0 14px 30px rgba(7, 59, 76, 0.3); }
+.m2-item.is-springing {
+  transition: transform 300ms var(--ease-bounce);
+}
 
-/* floating WANT!/NEED! stamp badge on the card */
-.m2-item__stamp {
-  position: absolute; top: 6px;
-  padding: 3px 10px;
-  border-radius: 10px;
-  font-family: var(--font-display); font-weight: 800;
-  font-size: clamp(0.72rem, 1.4dvh + 0.2rem, 0.95rem);
+.m2-item__tag {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--m2-cream);
+  color: var(--m2-ink);
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 10px;
   letter-spacing: 0.08em;
-  border: 3px double;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 2px solid rgba(89, 57, 28, 0.18);
+  box-shadow: var(--m2-shadow-basket);
+  white-space: nowrap;
+}
+
+/* Calmer 124px medallion */
+.m2-item__medallion {
+  width: 124px;
+  height: 124px;
+  border-radius: 999px;
+  background: var(--m2-cream);
+  border: 2.5px solid rgba(89, 57, 28, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.m2-item__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  font-size: 62px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.m2-item__icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Calmer 24px Fredoka label */
+.m2-item__label {
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.08;
+  color: var(--m2-ink);
+  text-align: center;
+  pointer-events: none;
+}
+
+.m2-item.leans-want {
+  border-color: var(--m2-gold-deep);
+  box-shadow: 0 0 0 4px rgba(246, 200, 95, 0.55), var(--m2-shadow-card);
+}
+
+.m2-item.leans-need {
+  border-color: var(--m2-forest);
+  box-shadow: 0 0 0 4px rgba(57, 118, 83, 0.45), var(--m2-shadow-card);
+}
+
+.m2-item__stamp {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  border: 2.5px double;
   transform: rotate(-8deg);
   opacity: 0;
   transition: opacity 120ms ease, transform 120ms var(--ease-bounce);
   pointer-events: none;
+  z-index: 3;
 }
-.m2-item__stamp.is-visible { opacity: 1; }
-.m2-item__stamp.is-want {
-  left: 8px;
-  color: var(--c-orange-deep); border-color: var(--c-orange);
-  background: rgba(255, 253, 247, 0.95);
-}
-.m2-item__stamp.is-need {
-  right: 8px;
-  color: var(--c-green-deep); border-color: var(--c-green);
-  background: rgba(255, 253, 247, 0.95);
-}
-.m2-item__stamp.is-visible { transform: rotate(-8deg) scale(1.15); }
 
-/* card enter/exit animations */
-.m2-item.is-entering { animation: m2-enter 340ms var(--ease-bounce); }
+.m2-item__stamp.is-visible {
+  opacity: 1;
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.m2-item__stamp.is-want {
+  left: 10px;
+  color: var(--m2-ink);
+  border-color: var(--m2-gold-deep);
+  background: var(--m2-gold);
+}
+
+.m2-item__stamp.is-need {
+  right: 10px;
+  color: var(--m2-cream);
+  border-color: var(--m2-forest-deep);
+  background: var(--m2-forest);
+}
+
+.m2-item.is-entering {
+  animation: m2-enter 320ms var(--ease-bounce);
+}
+
 @keyframes m2-enter {
-  from { transform: translateY(18px) scale(0.92); opacity: 0; }
+  from { transform: translateY(14px) scale(0.94); opacity: 0; }
   to   { transform: none; opacity: 1; }
 }
 
-/* gentle wobble on a wrong answer */
-.m2-item.is-wobbling { animation: m2-wobble 460ms ease; }
-@keyframes m2-wobble {
-  0%, 100% { transform: translateX(0) rotate(0deg); }
-  25% { transform: translateX(-9px) rotate(-3deg); }
-  50% { transform: translateX(9px) rotate(3deg); }
-  75% { transform: translateX(-6px) rotate(-2deg); }
+.m2-item.is-wobbling {
+  animation: m2-wobble 440ms ease;
 }
 
-/* tap fallback buttons */
-.m2-choices { display: flex; gap: clamp(10px, 2dvw, 16px); width: 100%; max-width: 720px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+@keyframes m2-wobble {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-8px) rotate(-2.5deg); }
+  50% { transform: translateX(8px) rotate(2.5deg); }
+  75% { transform: translateX(-5px) rotate(-1.5deg); }
+}
+
+/* Side-by-side calm baskets */
+.m2-choices {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: center;
+  flex-shrink: 0;
+}
 
 .m2-choice {
-  flex: 1 1 220px;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: clamp(10px, 2dvh, 18px) 16px;
+  flex: 1 1 0;
+  max-width: 472px;
+  height: 82px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 10px;
   border-radius: 22px;
   cursor: pointer;
-  border: 5px solid;
+  border: 2px solid rgba(89, 57, 28, 0.16);
+  box-shadow: var(--m2-shadow-basket);
+  text-align: left;
   transition: transform 150ms var(--ease-bounce), box-shadow 150ms ease, filter 150ms ease;
 }
 
-.m2-choice--want {
-  background: linear-gradient(180deg, #f4b942, var(--c-orange));
-  border-color: #b26a00;
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(244, 185, 66, 0.4);
-}
 .m2-choice--need {
-  background: linear-gradient(180deg, #2f7d4f, var(--c-green-deep));
-  border-color: #1d5636;
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(46, 125, 79, 0.4);
+  background: var(--m2-forest);
+  color: var(--m2-cream);
 }
 
-.m2-choice:hover { transform: translateY(-4px) scale(1.02); filter: brightness(1.05); }
-.m2-choice:active { transform: scale(0.97); }
-.m2-choice:focus-visible { outline: 3px solid var(--c-purple); outline-offset: 3px; }
+.m2-choice--want {
+  background: var(--m2-gold);
+  color: var(--m2-ink);
+}
 
-.m2-choice__badge { font-size: clamp(24px, 4.6dvh, 34px); line-height: 1; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25)); }
-.m2-choice__title { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.05rem, 2.2dvh + 0.3rem, 1.5rem); letter-spacing: 0.04em; }
-.m2-choice__sub { font-family: var(--font-display); font-weight: 600; font-size: clamp(0.7rem, 1.2dvh + 0.25rem, 0.9rem); text-align: center; opacity: 0.95; }
+.m2-choice:hover,
+.m2-choice.is-targeted {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
 
-/* feedback */
-.m2-feedback { display: flex; align-items: center; gap: 10px; }
-.m2-buddy { flex-shrink: 0; }
-.m2-buddy .explorer__image--free { filter: drop-shadow(0 4px 8px rgba(7, 59, 76, 0.25)); }
+.m2-choice:active {
+  transform: scale(0.98);
+}
+
+.m2-choice:focus-visible {
+  outline: 3px solid var(--m2-forest-deep);
+  outline-offset: 2px;
+}
+
+.m2-choice__medallion {
+  width: 64px;
+  height: 62px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m2-choice--need .m2-choice__medallion {
+  background: rgba(255, 243, 213, 0.18);
+}
+
+.m2-choice--want .m2-choice__medallion {
+  background: rgba(255, 252, 243, 0.52);
+}
+
+.m2-choice__badge {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.m2-choice__copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.m2-choice__title {
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 25px;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+.m2-choice__sub {
+  font-family: var(--m2-body);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.15;
+  opacity: 0.94;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m2-choice__chevron {
+  font-family: var(--m2-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* Compact feedback bubble + adopted character portrait */
+.m2-feedback {
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.m2-buddy {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--m2-cream);
+  border: 2px solid rgba(57, 118, 83, 0.24);
+  box-shadow: var(--m2-shadow-basket);
+}
+
+.m2-buddy .explorer,
+.m2-buddy .explorer__art,
+.m2-buddy .explorer_art {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  display: block;
+}
+
+.m2-buddy .explorer__image,
+.m2-buddy .explorer_image,
+.m2-buddy .explorer__image--free,
+.m2-buddy img {
+  width: 150%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: 50% 8%;
+  display: block;
+}
+
 .m2-bubble {
-  position: relative; flex: 1;
-  background: #fff; border: 3px solid rgba(7, 59, 76, 0.15);
-  border-radius: 14px; padding: 8px 12px;
-  font-size: clamp(0.72rem, 1.3dvh + 0.25rem, 0.92rem); font-weight: 600; color: var(--c-text-body);
-  box-shadow: var(--sh-soft);
-}
-.m2-bubble::before {
-  content: ""; position: absolute; left: -10px; top: 50%;
-  transform: translateY(-50%) rotate(45deg);
-  width: 14px; height: 14px; background: #fff;
-  border-left: 3px solid rgba(7, 59, 76, 0.15);
-  border-bottom: 3px solid rgba(7, 59, 76, 0.15);
+  position: relative;
+  flex: 1;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  background: var(--m2-paper);
+  border: 2px solid rgba(57, 118, 83, 0.22);
+  border-radius: 16px;
+  padding: 8px 14px;
+  font-family: var(--m2-body);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--m2-ink);
+  box-shadow: var(--m2-shadow-basket);
 }
 
-/* mobile / portrait: normal flow, scrolling allowed */
-@media (max-width: 767px), (max-height: 559px) {
-  .m2-backdrop, .m2-veil { position: fixed; }
-  .m2-stage { flex-wrap: wrap; }
-  .m2-arrow { flex-direction: row; }
-  .m2-choices { gap: 10px; }
-  .m2-choice { flex: 1 1 140px; padding: 10px; }
-  .m2-choice__badge { font-size: 22px; }
-  .m2-choice__title { font-size: var(--fs-lg); }
-  .m2-choice__sub { font-size: var(--fs-xs); }
+@media (max-width: 768px) {
+  .m2-content {
+    padding: 10px 12px;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .m2-choices {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .m2-choice {
+    max-width: 100%;
+    height: 68px;
+  }
+
+  .m2-choice__medallion {
+    width: 48px;
+    height: 48px;
+  }
+
+  .m2-choice__badge {
+    font-size: 24px;
+  }
+
+  .m2-choice__title {
+    font-size: 20px;
+  }
+
+  .m2-choice__sub {
+    font-size: 12.5px;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 520px) {
+  .m2-item {
+    width: 184px;
+    height: 196px;
+  }
+
+  .m2-item__medallion {
+    width: 98px;
+    height: 98px;
+  }
+
+  .m2-item__icon {
+    width: 52px;
+    height: 52px;
+    font-size: 48px;
+  }
+
+  .m2-item__label {
+    font-size: 20px;
+  }
+
+  .m2-arrow {
+    display: none;
+  }
 }
 `;
   document.head.appendChild(style);
