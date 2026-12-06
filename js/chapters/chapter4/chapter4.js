@@ -7,6 +7,9 @@
  */
 
 import { registerChapter } from '/js/game/core/registry.js';
+import { catchFishMission } from './missions/mission1-catch-fish.js';
+import { cleanPrepareMission } from './missions/mission2-clean-prepare.js';
+import { prepareMealMission } from './missions/mission3-prepare-meal.js';
 
 registerChapter({
   id: 'chapter4',
@@ -35,8 +38,8 @@ registerChapter({
   learnLine: 'kitchen hygiene and handwashing, safe chopping and stirring with a grown-up, and serving food the clean way.',
 
   missions: [
-    { title: 'Wash and Prepare' },
-    { title: 'Cook with Care' },
-    { title: 'Serve it Safely' },
+    { title: 'Catch Fish and Gather Sandwich Ingredients', render: catchFishMission },
+    { title: 'Clean and Prepare Ingredients', render: cleanPrepareMission },
+    { title: 'Prepare the Camping Meal', render: prepareMealMission },
   ],
 });
