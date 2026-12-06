@@ -11,6 +11,10 @@ import { emit, Topics } from './events.js';
 
 const STORAGE_KEY = 'little-survivalists:progress:v1';
 
+/** The overall achievement badge id, per the Master Plan. */
+const MASTER_BADGE = 'master-survivalist';
+export { MASTER_BADGE };
+
 /** Freshly-initialised progress structure.
  *
  * DEV SETUP: all four chapters start unlocked so teammates can jump
@@ -138,6 +142,14 @@ export function completeChapter(chapterId) {
   const order = ['chapter1', 'chapter2', 'chapter3', 'chapter4'];
   const next = order[order.indexOf(chapterId) + 1];
   if (next) state.chapters[next].unlocked = true;
+
+  // Master Survivalist: awarded once every chapter is completed.
+  // The badge ids (chapterN-medal / master-survivalist) and the storage
+  // key are unchanged, so existing saves load and merge as before.
+  const allDone = order.every((id) => state.chapters[id]?.completed);
+  if (allDone && !state.badges.includes(MASTER_BADGE)) {
+    state.badges.push(MASTER_BADGE);
+  }
 
   save();
   emit(Topics.ChapterCompleted, { chapterId, badgeId });

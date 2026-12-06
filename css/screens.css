@@ -477,20 +477,34 @@
 
 /* ============ 5. Mission gameplay (shell) ============ */
 .screen--mission {
-  gap: var(--sp-4);
+  gap: var(--sp-3);
 }
 
+/* Mission title hierarchy: an eyebrow (chapter · mission N of 3) above
+   the big title, stacked centred under the top bar — clear hierarchy
+   without colliding with the bar or squeezing the environment stage. */
 .mission-shell__head {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: var(--sp-3);
+  gap: 4px;
+  width: 100%;
+  text-align: center;
+  margin-top: var(--sp-1);
+}
+
+.mission-shell__eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-soft);
+  letter-spacing: 0.02em;
 }
 
 .mission-shell__title {
   margin: 0;
-  flex: 1;
-  min-width: 200px;
+  font-size: var(--fs-xl);
+  line-height: 1.1;
 }
 
 .mission-shell__placeholder {
@@ -1682,12 +1696,57 @@
   --mascot-border: var(--c-c4);
 }
 
+/* the earned module badge artwork in a framed medallion */
+.completion-crest__img {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 6px solid var(--c-c4);
+  box-shadow: var(--sh-pop);
+  background: var(--c-card);
+}
+
 .completion-badge-name {
   margin: 0;
   max-width: 56ch;
   font-family: var(--font-display);
   font-size: var(--fs-md);
   color: var(--c-text-title);
+}
+
+/* overall Master Survivalist badge — highlighted when all 4 done */
+.completion-master {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--c-card);
+  border: 4px solid var(--c-c4);
+  box-shadow: 0 0 0 4px var(--c-c4-soft), var(--sh-pop);
+  animation: master-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes master-glow {
+  0%, 100% { box-shadow: 0 0 0 4px var(--c-c4-soft), var(--sh-pop); }
+  50% { box-shadow: 0 0 0 9px rgba(255, 209, 102, 0.55), var(--sh-pop); }
+}
+
+.completion-master__img {
+  width: 108px;
+  height: 120px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(7, 59, 76, 0.3));
+}
+
+.completion-master__label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
+  text-align: center;
 }
 
 .completion-stats {

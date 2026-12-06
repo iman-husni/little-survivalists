@@ -56,13 +56,19 @@ export function renderMission({ chapterId, missionIndex } = {}) {
         });
 
   return h('main', { class: 'screen screen--mission' },
+    // cohesive top bar: context left (back + chapter/mission indicator),
+    // character/star status right — identical across all chapters
     topbar({
-      title: `${ch.title} · Mission ${index + 1}/${missionCount}`,
+      title: `${ch.icon} ${ch.title} · Mission ${index + 1}/${missionCount}`,
       backTo: 'chapter-intro',
       backParams: { chapterId: ch.id },
     }),
 
+    // mission title row: clear hierarchy below the bar, never colliding
+    // with it or squeezing the environment stage
     h('header', { class: 'mission-shell__head' },
+      h('span', { class: 'mission-shell__eyebrow' },
+        `${ch.title} · Mission ${index + 1} of ${missionCount}`),
       h('h1', { class: 'mission-shell__title' }, missionTitle),
       h('ul', { class: 'mission-dots', 'aria-label': 'Mission progress' },
         ch.missions.map((_, i) =>

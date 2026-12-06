@@ -373,35 +373,48 @@
   transform: translate(-50%, 0);
 }
 
-/* ---- Achievement badge ---- */
+/* ---- Achievement badge (approved Master Plan artwork) ---- */
 .badge {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: var(--sp-3);
   border-radius: var(--r-md);
   background: var(--c-card);
   border: 3px solid rgba(7, 59, 76, 0.15);
   box-shadow: var(--sh-soft);
-  min-width: 96px;
+  min-width: 108px;
 }
 
+/* circular module badge image in a golden coin-style frame */
+.badge__medal-img {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--c-c4);
+  box-shadow: 0 3px 8px rgba(7, 59, 76, 0.25);
+  background: var(--c-card);
+}
+
+/* legacy emoji fallback */
 .badge__medal {
   font-size: 40px;
   line-height: 1;
 }
 
 .badge__label {
-  font-size: var(--fs-xs);
+  font-family: var(--font-display);
   font-weight: 700;
+  font-size: var(--fs-xs);
   color: var(--c-text-title);
   text-align: center;
 }
 
 .badge--locked {
-  filter: grayscale(0.9);
-  opacity: 0.6;
+  filter: grayscale(0.85);
+  opacity: 0.55;
 }
 
 /* ---- Confetti burst on completion screens ---- */
