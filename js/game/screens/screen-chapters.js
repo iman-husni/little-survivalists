@@ -23,6 +23,7 @@ import { getState, getJustCompletedChapter, clearJustCompletedChapter } from '/j
 import { allChapters } from '/js/game/core/registry.js';
 import { topbar } from '/js/game/components/topbar.js';
 import { toast } from '/js/game/components/feedback.js';
+import { openFieldGuide } from '/js/game/components/field-guide.js';
 import { SFX } from '/js/game/sfx.js';
 
 /**
@@ -78,6 +79,14 @@ export function renderChapters() {
           onclick: () => go('graduation'),
         }, '🏆')
       : null,
+
+    // 📖 Field Guide: illustrated storybook handbook (bottom-left corner)
+    h('button', {
+      class: 'field-guide-btn',
+      title: 'Open the Scout Field Guide',
+      'aria-label': 'Open the Scout Field Guide storybook',
+      onclick: () => openFieldGuide(),
+    }, '📖 Field Guide'),
 
     h('div', { class: 'world-map map-select' },
       h('div', {

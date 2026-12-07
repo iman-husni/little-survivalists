@@ -31,6 +31,7 @@ import { renderMission } from '/js/game/screens/screen-mission.js';
 import { renderChapterComplete } from '/js/game/screens/screen-chapter-complete.js';
 import { renderMapIntro } from '/js/game/screens/screen-map-intro.js';
 import { renderGraduation } from '/js/game/screens/screen-graduation.js';
+import { initIdleHint } from '/js/game/idle-hint.js';
 
 registerRoute('menu', renderMenu);
 registerRoute('character', renderCharacter);
@@ -69,3 +70,6 @@ window.addEventListener('keydown', (e) => {
 });
 
 initRouter();
+
+// gentle dwell hint on mission screens (12s idle pulse)
+initIdleHint();

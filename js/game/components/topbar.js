@@ -7,6 +7,7 @@ import { h } from '/js/game/core/dom.js';
 import { go } from '/js/game/core/router.js';
 import { totalStars } from '/js/game/core/state.js';
 import { getCharacter } from '/js/game/components/characters.js';
+import { openParentsModal } from '/js/game/components/parents-modal.js';
 import { SFX } from '/js/game/sfx.js';
 
 /**
@@ -64,7 +65,17 @@ export function topbar({
           e.currentTarget.title = nowMuted ? 'Unmute sounds' : 'Mute sounds';
           if (!nowMuted) SFX.playPop();
         },
-      }, SFX.isMuted() ? '🔇' : '🔊')
+      }, SFX.isMuted() ? '🔇' : '🔊'),
+      // Parents insights & controls (only once a character exists)
+      state?.characterId
+        ? h('button', {
+            class: 'btn btn--secondary topbar__parents',
+            type: 'button',
+            title: 'Parents insights & controls',
+            'aria-label': 'Open parents insights and controls',
+            onclick: () => openParentsModal(),
+          }, '🛡️ Parents')
+        : null
     )
   );
 }
