@@ -15,12 +15,20 @@ import { SFX } from '/js/game/sfx.js';
  * @param {string|null} [opts.backTo] route id for the back button
  * @param {Object} [opts.backParams] route params forwarded with the back navigation
  * @param {boolean} [opts.showCharacter] show mini avatar chip
+ * @param {string} [opts.className] optional extra class(es) for the topbar
  */
-export function topbar({ title, backTo = null, backParams = null, showCharacter = true }) {
+export function topbar({
+  title,
+  backTo = null,
+  backParams = null,
+  showCharacter = true,
+  className = '',
+}) {
   const state = (window.__lsGetState?.()) ?? null;
   const character = showCharacter && state ? getCharacter(state.characterId) : null;
+  const barClass = ['topbar', className].filter(Boolean).join(' ');
 
-  return h('header', { class: 'topbar' },
+  return h('header', { class: barClass },
     backTo
       ? h('button', {
           class: 'btn btn--secondary btn--icon',
