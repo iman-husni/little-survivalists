@@ -151,10 +151,10 @@ export function renderChapters() {
 
 /** Pin positions in the same 1000×562 space as ROAD_SEGMENTS. */
 const MAP_PIN_SPOTS = {
-  chapter1: { x: 240, y: 450 }, // Pekan Ceria — Shopping Mall
-  chapter2: { x: 480, y: 247 }, // Tapak Perkhemahan — Campsite
-  chapter3: { x: 240, y: 90 },  // Hutan Rimba — Woods
-  chapter4: { x: 790, y: 96 },  // Dapur Rimba — Outdoor Cooking Area
+  chapter1: { x: 240, y: 400 }, // Pekan Ceria — over the parking/plaza, sign clear
+  chapter2: { x: 470, y: 275 }, // Tapak Perkhemahan — grassy clearing beside tents
+  chapter3: { x: 240, y: 146 }, // Hutan Rimba — winding forest trail curve
+  chapter4: { x: 840, y: 157 }, // Dapur Rimba — outdoor kitchen / hearth area
 };
 
 /**
