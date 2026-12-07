@@ -1,145 +1,82 @@
-# 🏕️ LITTLE SURVIVALISTS
+# 🏕️ Little Survivalists
 
-An interactive educational adventure game for children (ages 6–10) that teaches
-everyday survival skills through missions, exploration and decision-making.
+**Screen time that builds real-world habits for kids, and peace of mind for parents.**
 
-**Status: foundation phase.** The full navigation shell, shared architecture and
-all six screens are built and working. Real chapter gameplay missions are **not**
-built yet — each mission currently shows a shared interactive placeholder.
+*Little Survivalists* is an interactive, storybook-styled educational web adventure designed for children (ages 6–12) to practice everyday safety, smart decision-making, and practical life skills through calm, hands-on mini-games—with gentle feedback and zero harsh fail screens.
 
----
-
-## Run it
-
-Serve the folder over HTTP (ES modules do not work from `file://`):
-
-```powershell
-# Windows (PowerShell is bundled with the project)
-powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1
-# then open http://localhost:8612
-```
-
-Any static server works (`npx serve`, `python -m http.server`, etc.).
-
-> **Important:** the app must be served from the site root (the folder that
-> contains `index.html`) because all internal module imports use root-absolute
-> paths (`/js/...`). See "Known limitations".
+Built for the **YTL AI Labs Hackathon** using **ILMUcode**.
 
 ---
 
-## Project structure
+## 🌟 Why Little Survivalists?
 
-```
+Busy parents often juggle work and daily responsibilities, leaving fewer face-to-face moments to coach kids on practical everyday life skills. *Little Survivalists* transforms solo tablet/computer time into safe, self-guided learning across 4 familiar Malaysian-inspired environments—guided by friendly animal mentors and reinforced by real-world challenges kids can try at home with their parents.
+
+---
+
+## 🗺️ Adventure Chapters (4 Worlds, 12 Interactive Missions)
+
+### 🛒 Chapter 1: Pekan Ceria (Shopping & Smart Choices)
+*Narrator: **Milo the Shop Cat** 🐱*
+1. **What's in My Backpack?** — Tap-or-drag packing mini-game teaching kids to pick 3 essential items over distractions with animated packing feedback.
+2. **Needs or Wants?** — Shelf-sorting challenge distinguishing everyday necessities from impulse wants.
+3. **The Little Shopper** — Interactive checkout and coin-matching purchase activity.
+
+### ⛺ Chapter 2: Tapak Perkhemahan (Campsite Safety Scouts)
+*Narrator: **Kiki the Camp Raccoon** 🦝*
+1. **Camp Safety Detectives** — Spot 4 hidden campsite hazards and resolve each via tactile mini-games: *Hold-to-Douse* campfire safety, timing-bar tent peg hammering, 2-step axe sheathing & crate storage, and scrub-and-rinse hygiene.
+2. **Safe Camping Adventures** — 3 reflex and safety scenarios: navigating a *Stormy Trail* without slipping into puddles, *Freeze & Step Back* wildlife encounter hold-mechanic, and blowing the 3-blast *S.T.O.P. Whistle*.
+3. **My Safety Team (Emergency Aid & Gear Check)** — 3 sequential scout tasks: assembling a first-aid kit in proper order (*Clean Water → Antiseptic → Plaster*), cooling campfire ashes from 85°C down to 20°C (*Cold-Out Ashes*), and securing 3 lashing knots on packed gear.
+
+### 🌿 Chapter 3: Hutan Rimba (Rainforest & Wildlife)
+*Narrator: **Rio the Hornbill** 🦜*
+1. **Clean Up the Jungle** — Eco-sorting drag-and-drop game separating recyclables, food waste, and general litter.
+2. **The Jungle Trail Adventure** — Binoculars zoom navigation across 5 branching forest trail forks (avoiding hornets, rapids, and landslides to reach the waterfall safely).
+3. **Who Lives in Hutan Rimba?** — Malaysian wildlife discovery featuring Tapir, Sunbear, and Harimau feeding activities, a Wildlife Diet Quiz, and collectible polaroid snapshots.
+
+### 🍲 Chapter 4: Dapur Rimba (Outdoor Kitchen & Hygiene)
+*Narrator: **Momo the Kitchen Monkey** 🐒*
+1. **Catch Fish and Gather Sandwich Ingredients** — Interactive fishing and ingredient-gathering card adventure.
+2. **Clean and Prepare Ingredients** — Step-by-step handwashing hygiene (*dirty → soapy → wet → clean*) and safe food prep.
+3. **Prepare the Camping Meal** — Drag-and-drop sandwich stacking mini-game to assemble a nutritious outdoor meal.
+
+---
+
+## ✨ Key Features
+
+- **🧭 Custom Scout Avatars & Guided Journey:** Choose between **Pengakap** or **Pandu Puteri** scouts, follow the S.T.O.P. safety intro from *Rumah Kita*, and watch animated SVG footstep trails unlock across the island map.
+- **🛡️ Parent Insights & Controls (`Parents` Modal):** Accessible from the topbar on any screen—displays player stats, 4 dynamically calculated life-skill mastery bars, and a 2-step **Reset All Progress** control.
+- **📖 Interactive Scout Field Guide:** A filterable storybook handbook on the Adventure Map containing 8 illustrated survival rules (2 per chapter) that unlock as missions are completed, each paired with a **"Real-Life Practice"** challenge for kids to try at home.
+- **💡 Dwell-Aware Gentle Hint System:** Automatically detects a 12-second pause on any mission screen and highlights the next interactive target with a soft golden pulse (`reduced-motion` aware) so kids never get stuck.
+- **🔊 Zero-Dependency Synthesized Audio:** Real-time Web Audio API sound effects (pops, chimes, campfire sizzle, thunder, whistle, rope cinch, and celebration fanfare) with an instant topbar mute toggle.
+- **🏆 Printable Grand Scout Graduation Certificate:** Awards a personalized certificate upon earning all 4 chapter badges, complete with a medal ribbon, skills strip, and print-ready layout (`window.print()`).
+
+---
+
+## 📁 Project Structure
+
+```text
 little-survivalists/
-├── index.html                 # single-page entry point
-├── serve.ps1                  # dev static server (PowerShell)
+├── index.html                  # Single-page entry point (#app mount, ES modules)
+├── serve.ps1                   # Local PowerShell static dev server
 ├── css/
-│   ├── variables.css          # design tokens (colours, type, radii, motion)
-│   ├── base.css               # reset, typography, buttons
-│   ├── layout.css             # app shell, top bar, grids, responsive rules
-│   ├── components.css         # cards, mascots, bubbles, stage, toast, confetti
-│   └── screens.css            # per-screen styles only
+│   ├── variables.css           # Storybook color palette, typography & spacing tokens
+│   ├── base.css                # Reset & 3D pill button system
+│   ├── layout.css              # Fixed 72px topbar & responsive 100dvh screen shell
+│   ├── components.css          # Mascots, speech bubbles, map frame, toasts & confetti
+│   ├── screens.css             # Menu, character pick, map, chapters & graduation print CSS
+│   └── features.css            # Parents modal, Scout Field Guide & idle-hint pulse styles
 ├── js/
-│   ├── main.js                # bootstrap: imports chapters, registers routes, starts router
-│   ├── game/                  # SHARED game code (chapter-independent)
-│   │   ├── core/
-│   │   │   ├── dom.js         # h() element builder + mount()
-│   │   │   ├── events.js      # app-wide event bus (Topics contract)
-│   │   │   ├── state.js       # progress state + localStorage persistence + actions
-│   │   │   ├── router.js      # hash routes, history API, character guard
-│   │   │   └── registry.js    # chapter catalogue (chapters self-register)
-│   │   ├── components/        # reusable UI: topbar, stage, narrator, explorer,
-│   │   │                      # characters, mission-paths (placeholder), feedback
-│   │   └── screens/           # the six screens (menu, character, chapters,
-│   │                          # chapter-intro, mission, chapter-complete)
-│   └── chapters/              # CHAPTER-SPECIFIC code (independent by design)
-│       ├── chapter1/          # The Wild Woods      (theme: being lost outdoors)
-│       │   ├── chapter1.js    # definition: scene tokens, narrator, missions list
-│       │   ├── environments/  # (future) chapter-specific environment logic
-│       │   └── missions/      # (future) real mission modules
-│       ├── chapter2/          # Safe & Smart at Home (household safety)
-│       ├── chapter3/          # Splashy Water Ways   (water safety)
-│       └── chapter4/          # Sunny Peak Expedition (weather & sun)
-└── assets/                    # images/icons/audio (currently unused, emoji art)
-```
-
-## Architecture in one paragraph
-
-Each screen is a **pure render function** returning a DOM node, registered with
-the **router** (`registerRoute`). Screens never mutate game state directly —
-they call **state actions** (`selectCharacter`, `completeMission`,
-`completeChapter`) which persist to `localStorage` and emit events on the
-**event bus**. Chapters self-register their definition (theme, scene colours,
-narrator, mission list) into the **registry** at import time, so shared screens
-can render any chapter without chapter-specific code. The selected **character**
-lives in state and is rendered by the shared `explorer()` component, guaranteeing
-visual consistency across all chapters.
-
-## The six screens
-
-1. **Main menu** — logo, tagline, Play / Continue (detects returning player).
-2. **Character selection** — Maya 👧🏽 / Leo 👦🏻; choice persists everywhere.
-3. **Chapter selection** — four chapter cards with lock state and mission dots.
-4. **Chapter intro** — full-width environment stage, narrator mascot with speech
-   bubble, "you will learn" line, Start Mission button.
-5. **Mission gameplay** — generic mission host; renders the chapter's mission
-   module if it has one, otherwise the interactive placeholder.
-6. **Chapter completion** — confetti, stats (missions/stars/medals), badge grid,
-   next-chapter navigation, linear unlock of the following chapter.
-
-## How to add a real mission (the contract)
-
-Each chapter's `missions` array holds three entries. To implement one, add a
-module in `js/chapters/chapterN/missions/` and give the entry a `render`
-function following the placeholder contract:
-
-```js
-// js/chapters/chapter1/missions/mission-1.js
-import { h } from '/js/game/core/dom.js';
-
-export function render({ chapterId, missionIndex, onComplete }) {
-  // build interactive UI; call onComplete() when the player finishes
-  return h('div', {}, /* ... */);
-}
-```
-
-Then reference it in `chapter1.js`:
-
-```js
-import * as mission1 from './missions/mission-1.js';
-// ...
-missions: [
-  { title: 'The Twisty Trail', render: mission1.render },
-  { title: 'Silly Snacks' },      // still placeholder
-  { title: 'Find Me Flag' },      // still placeholder
-],
-```
-
-`onComplete` handles star awarding, progression, toasts and navigation —
-mission modules only worry about their own gameplay and feedback.
-
-## Known limitations (current phase)
-
-- **Missions are placeholders.** All 12 missions use the same demo choice UI.
-  No chapter-specific gameplay exists yet.
-- **Root-absolute imports.** All internal imports use `/js/...` paths. This was
-  required for the embedded test browser used during development; it means the
-  game must be served from the site root. If you later deploy under a
-  sub-path, either add a `<base>` tag or rewrite the import specifiers to
-  relative paths (the failure mode of `../`-style relative specifiers was
-  specific to the embedded browser, not to normal Chrome/Firefox/Safari).
-- **Art is emoji-based.** No image assets yet; `assets/` is empty. The 2.5D
-  stage, mascots, characters and props are all styled emoji, which keeps the
-  build dependency-free but limits art direction. Swapping in real art later
-  only touches `stage.js`, `characters.js` and the chapter definitions.
-- **No audio.** `assets/audio/` exists but nothing plays sound yet.
-- **No build system.** Plain ES modules, no bundler, no framework. Fine for a
-  game this size; a bundler can be added later without restructuring.
-- **Progress is per-browser.** `localStorage` only; no accounts or cloud sync.
-- **Deep links to chapter screens are not restorable.** `#/chapter-intro`,
-  `#/mission` and `#/chapter-complete` need params that live only in history
-  state, so a reload from those hashes falls back to the chapter map.
-- **Tested in the ILMUcode embedded browser.** Verified: full flow
-  (menu → character → chapters → intro → 3 missions → completion → next
-  chapter), wrong-answer feedback, locked-chapter toast, reload persistence.
-  Not yet tested in other browsers or touch devices.
+│   ├── main.js                 # App bootstrap & route registration
+│   ├── game/
+│   │   ├── core/               # dom.js, events.js, registry.js, router.js, state.js
+│   │   ├── components/         # topbar, characters, map-routes, parents-modal, field-guide
+│   │   ├── screens/            # 8 screen controllers (menu → graduation)
+│   │   ├── idle-hint.js        # 12-second dwell-aware gentle hint helper
+│   │   └── sfx.js              # Web Audio API synthesized sound engine
+│   └── chapters/
+│       ├── chapter1/           # Pekan Ceria (3 missions)
+│       ├── chapter2/           # Tapak Perkhemahan (3 missions + chapter2.css)
+│       ├── chapter3/           # Hutan Rimba (3 missions + shared scene helpers)
+│       └── chapter4/           # Dapur Rimba (3 missions + shared layout)
+└── assets/img/                 # ~85 custom storybook illustrations, characters, badges & scenes
