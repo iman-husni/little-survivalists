@@ -125,8 +125,17 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
     });
     fish.style.backgroundImage = `url("${FISH_IMAGES.raw}")`;
 
+    /* The MARKER always starts at the far LEFT of the bar and sweeps
+       right. What gets randomized is the GOLDEN ZONE's position — drawn
+       fresh on each grill attempt within the LATTER HALF of the bar
+       (never early), capped so the full zone width stays on the bar. */
+    const zoneStart = 0.5 + Math.random() * (0.9 - GRILL_RULES.ZONE_WIDTH - 0.5);
+
     // the timing bar: golden target zone + a marker sweeping left→right
-    const zone = h('div', { style: styles.grillZone, 'aria-hidden': 'true' }, '🐟');
+    const zone = h('div', {
+      style: { ...styles.grillZone, left: `${zoneStart * 100}%` },
+      'aria-hidden': 'true',
+    }, '🐟');
     const marker = h('div', { style: styles.grillMarker, 'aria-hidden': 'true' });
     const bar = h('div', {
       style: styles.grillTrack,
@@ -137,10 +146,50 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
 
     const state = h('p', { style: styles.grillState }, 'Sizzle sizzle… tap when the marker is in the 🐟 zone!');
 
-    let pos = 0;         // 0..1 marker position on the bar
-    let phase = 'cook';  // cook -> done
+    let pos = 0;         // marker starts at the far left, sweeps right
+    let phase = 'count'; // count -> cook -> done (count = pre-start cue)
     let raf = null;
     let last = performance.now();
+
+    /* ---- pre-start countdown: a big 3-2-1 cue over the grill so the
+       child is watching the bar before the marker starts moving. Taps
+       during the countdown are ignored (the marker has not started). */
+    const countdown = h('div', {
+      style: styles.grillCountdown,
+      role: 'timer',
+      'aria-label': 'Get ready, the fish is about to sizzle',
+    }, '3');
+    countdown.style.pointerEvents = 'none';
+
+    function grillSceneReady() {
+      let n = 3;
+      state.textContent = 'Get ready… watch the bar! 👀';
+      SFX.playPop();
+      countdown.classList.add('is-count-pop');
+      const tick = setInterval(() => {
+        n -= 1;
+        if (n <= 0) {
+          clearInterval(tick);
+          countdown.remove();
+          startCooking();
+          return;
+        }
+        // restart the pop animation for each new number
+        countdown.classList.remove('is-count-pop');
+        void countdown.offsetWidth;
+        countdown.textContent = String(n);
+        countdown.classList.add('is-count-pop');
+        SFX.playPop();
+      }, 800);
+    }
+
+    function startCooking() {
+      if (phase !== 'count') return;
+      phase = 'cook';
+      state.textContent = 'Sizzle sizzle… tap when the marker is in the 🐟 zone!';
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
 
     function loop(now) {
       if (phase !== 'cook') return;
@@ -165,8 +214,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
     }
 
     function tap() {
-      if (phase !== 'cook') return;
-      const zoneStart = GRILL_RULES.ZONE_START;
+      if (phase !== 'cook') return; // taps before the sweep starts are ignored
       const zoneEnd = zoneStart + GRILL_RULES.ZONE_WIDTH;
 
       if (pos < zoneStart) {
@@ -191,6 +239,8 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       h('div', { style: styles.grillFire, 'aria-hidden': 'true' }, '🔥'),
     );
     grillScene.append(tapZone);
+    grillScene.append(countdown);
+    grillSceneReady();
 
     function rawFish() {
       phase = 'done';
@@ -224,7 +274,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       setTimeout(() => swap(sandwichScreen()), 1200);
     }
 
-    raf = requestAnimationFrame(loop);
+    // the sweep auto-starts via startCooking() after the countdown
 
     return panel(
       { mascot: '🐒' },
@@ -301,11 +351,56 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       'aria-label': 'Drop ingredient on the sandwich',
     }, stackImg);
 
+    /* ---- progress indicator: N/6 layers placed, updated after each
+       correct placement ---- */
+    const progressLabel = h('span', { style: styles.sandwichProgress }, `0/${SANDWICH_STEPS.length}`);
+    const progress = h('div', {
+      style: styles.sandwichProgressWrap,
+      role: 'status',
+      'aria-label': 'Sandwich progress',
+    },
+      h('div', { style: styles.sandwichProgressTrack },
+        h('div', { style: styles.sandwichProgressFill })
+      ),
+      progressLabel,
+    );
+    const progressFill = progress.querySelector('div > div');
+
+    function updateProgress() {
+      const n = step;
+      progressLabel.textContent = `${n}/${SANDWICH_STEPS.length}`;
+      progress.setAttribute('aria-label', `Sandwich progress: ${n} of ${SANDWICH_STEPS.length} layers`);
+      if (progressFill) progressFill.style.width = `${(n / SANDWICH_STEPS.length) * 100}%`;
+    }
+    updateProgress();
+
     /* ---- placement (shared by drag-drop and tap fallback) ---- */
+
+    /** True when the ingredient is already part of the sandwich. */
+    function isPlaced(item) {
+      const idx = SANDWICH_STEPS.indexOf(item);
+      return idx !== -1 && idx < step;
+    }
+
+    /** Friendly nudge when the child picks an ingredient that is already
+        on the sandwich — never re-selects, re-holds or re-places it. */
+    function nudgeAlreadyAdded() {
+      SFX.playPop();
+      const now = performance.now();
+      if (now - lastHintAt > 1500) {
+        toast('Already added! Pick the next ingredient. 🥪');
+        lastHintAt = now;
+      }
+    }
 
     function tryPlace(item) {
       if (step >= SANDWICH_STEPS.length) return false;
       if (!item) return false;
+      if (isPlaced(item)) {
+        // already part of the sandwich: message only, progress unchanged
+        nudgeAlreadyAdded();
+        return false;
+      }
       if (item !== SANDWICH_STEPS[step]) {
         // out of order: bounce it back and nudge toward the right one
         SFX.playError();
@@ -332,6 +427,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       step += 1;
       held = null;
       refreshTray();
+      updateProgress();
 
       if (step >= SANDWICH_STEPS.length) {
         trayButtons.forEach((b) => { b.disabled = true; });
@@ -385,6 +481,11 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
 
     function startDrag(e, btn, item) {
       if (step >= SANDWICH_STEPS.length) return;
+      if (isPlaced(item)) {
+        // already on the sandwich: no ghost, no drag — just the nudge
+        nudgeAlreadyAdded();
+        return;
+      }
       const startX = e.clientX;
       const startY = e.clientY;
       let moved = false;
@@ -454,6 +555,10 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
         onclick: () => {
           if (step >= SANDWICH_STEPS.length) return;
           if (performance.now() < suppressTapUntil) return; // just dragged
+          if (isPlaced(item)) {
+            nudgeAlreadyAdded(); // already on the sandwich — no re-hold
+            return;
+          }
           SFX.playPop();
           held = held === item ? null : item;
           refreshTray();
@@ -470,7 +575,15 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       btn.addEventListener('pointerdown', (e) => startDrag(e, btn, item));
       // keyboard: Enter/Space holds like a tap
       btn.addEventListener('keydown', (e) => {
-        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); held = held === item ? null : item; refreshTray(); }
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          if (isPlaced(item)) {
+            nudgeAlreadyAdded();
+            return;
+          }
+          held = held === item ? null : item;
+          refreshTray();
+        }
       });
       return btn;
     });
@@ -500,6 +613,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
         'One meal is never enough for hungry explorers! Drag each healthy ' +
         'layer onto the sandwich — bread first, then the toppings!'
       ),
+      progress,
       stack,
       tray,
       h('p', { style: styles.toolLine },
@@ -729,31 +843,32 @@ const styles = {
 
   grillTrack: {
     position: 'relative',
-    width: '100%',
-    height: 'clamp(52px, 8vh, 76px)',
+    width: 'min(56%, 340px)',
+    height: 'clamp(22px, 4vh, 34px)',
     borderRadius: 'var(--r-pill)',
     background: 'linear-gradient(90deg, #f3e2c3, #e8c68a)',
-    border: '4px solid rgba(255, 253, 247, 0.95)',
+    border: '3px solid rgba(255, 253, 247, 0.95)',
     boxShadow: 'var(--sh-card)',
     overflow: 'hidden',
     touchAction: 'manipulation',
     userSelect: 'none',
     WebkitUserSelect: 'none',
+    alignSelf: 'center',
   },
 
   grillZone: {
     position: 'absolute',
-    top: '4px',
-    height: 'calc(100% - 8px)',
+    top: '2px',
+    height: 'calc(100% - 4px)',
     width: '28%',
     left: '62%',
     borderRadius: 'var(--r-md)',
     background: 'repeating-linear-gradient(45deg, rgba(255, 209, 102, 0.85) 0 12px, rgba(255, 224, 130, 0.85) 12px 24px)',
-    border: '3px solid var(--c-yellow)',
+    border: '2px solid var(--c-yellow)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: 'clamp(1.5rem, 2.4vw, 2.1rem)',
+    fontSize: 'clamp(0.85rem, 1.4vw, 1.15rem)',
     pointerEvents: 'none',
   },
 
@@ -761,12 +876,12 @@ const styles = {
     position: 'absolute',
     top: '50%',
     left: '0%',
-    width: '14px',
+    width: '5px',
     height: 'calc(100% - 10px)',
     transform: 'translate(-50%, -50%)',
     borderRadius: 'var(--r-pill)',
     background: 'linear-gradient(180deg, #ff6b4a, #d23c20)',
-    boxShadow: '0 0 0 3px rgba(255, 253, 247, 0.9), 0 4px 8px rgba(7,59,76,0.35)',
+    boxShadow: '0 0 0 1.5px rgba(255, 253, 247, 0.9), 0 2px 4px rgba(7,59,76,0.3)',
     pointerEvents: 'none',
     willChange: 'left',
   },
@@ -785,6 +900,28 @@ const styles = {
     fontWeight: 700,
     color: 'var(--c-text-title)',
     fontSize: 'var(--fs-lg)',
+  },
+
+  /* the big 3-2-1 cue over the grill before the marker starts moving */
+  grillCountdown: {
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    transform: 'translate(-50%, -50%)',
+    zIndex: '5',
+    width: 'clamp(72px, 11vh, 104px)',
+    height: 'clamp(72px, 11vh, 104px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    fontFamily: 'var(--font-display)',
+    fontWeight: 800,
+    fontSize: 'clamp(2.4rem, 5vh, 3.6rem)',
+    color: 'var(--c-text-title)',
+    background: 'radial-gradient(circle at 32% 26%, #fffef8, rgba(255, 255, 255, 0.92) 78%)',
+    border: '4px solid var(--c-c4)',
+    boxShadow: '0 8px 18px rgba(7,59,76,0.3)',
   },
 
   /* --- sandwich tray (tap ingredient, then tap the stack) --- */
@@ -839,6 +976,41 @@ const styles = {
   trayEmoji: {
     fontSize: 'clamp(2.2rem, 3.8vw, 3.2rem)',
     lineHeight: 1,
+  },
+
+  /* --- sandwich progress indicator (N/6 layers placed) --- */
+
+  sandwichProgressWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--sp-2)',
+    width: 'min(100%, 340px)',
+  },
+
+  sandwichProgressTrack: {
+    flex: '1 1 auto',
+    height: 'clamp(16px, 2.6vh, 24px)',
+    borderRadius: 'var(--r-pill)',
+    background: 'var(--c-c4-soft)',
+    border: '3px solid var(--c-c4)',
+    overflow: 'hidden',
+  },
+
+  sandwichProgressFill: {
+    height: '100%',
+    width: '0%',
+    borderRadius: 'var(--r-pill)',
+    background: 'linear-gradient(90deg, var(--c-green-soft), var(--c-green))',
+    transition: 'width 300ms var(--ease-bounce)',
+  },
+
+  sandwichProgress: {
+    fontFamily: 'var(--font-display)',
+    fontWeight: 700,
+    fontSize: 'var(--fs-lg)',
+    color: 'var(--c-green-deep)',
+    minWidth: '3ch',
+    textAlign: 'center',
   },
 
   sandwichStackTap: {
@@ -974,6 +1146,16 @@ if (!document.getElementById('ls-mission3-keyframes')) {
   40%  { transform: scale(1.15) rotate(3deg); }
   70%  { transform: scale(0.97) rotate(-1deg); }
   100% { transform: scale(1) rotate(0deg); }
+}
+
+/* each countdown number pops in over the grill */
+.is-count-pop {
+  animation: count-pop 700ms var(--ease-bounce) both;
+}
+@keyframes count-pop {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  45%  { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
 }
 
 /* the sandwich squishes happily when all 6 layers are placed */
