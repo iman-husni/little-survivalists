@@ -635,21 +635,21 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
 
 const styles = {
   panel: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    textAlign: 'center',
-    gap: 'var(--sp-3)',
-    width: '100%',
-    maxWidth: '860px',
-    margin: '0 auto',
-    padding: 'var(--sp-4) var(--sp-5)',
-    borderRadius: 'var(--r-xl)',
-    background: 'var(--c-card)',
-    border: '4px solid var(--c-c4)',
-    boxShadow: 'var(--sh-pop)',
-    animation: 'feedback-pop 380ms var(--ease-bounce) both',
-  },
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  textAlign: 'center',
+  gap: 'var(--sp-2)',
+  width: '100%',
+  maxWidth: '860px',
+  margin: '0 auto',
+  padding: 'var(--sp-3) var(--sp-4)',
+  borderRadius: 'var(--r-xl)',
+  background: 'var(--c-card)',
+  border: '4px solid var(--c-c4)',
+  boxShadow: 'var(--sh-pop)',
+  animation: 'feedback-pop 380ms var(--ease-bounce) both',
+},
 
   mascotRow: {
     display: 'flex',
@@ -696,22 +696,24 @@ const styles = {
 
   /* --- fishing scene minigame --- */
 
-  scene: {
-    position: 'relative',
-    width: '100%',
-    height: 'clamp(260px, 44vh, 460px)',
-    borderRadius: 'var(--r-lg)',
-    overflow: 'hidden',
-    border: '5px solid rgba(255, 253, 247, 0.95)',
-    boxShadow: 'var(--sh-card)',
-    // the approved laut.jpg fishing illustration: cover = crop, never stretch
-    backgroundImage: 'url("/assets/img/environments/laut.jpg")',
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
-    userSelect: 'none',
-    WebkitUserSelect: 'none',
-  },
+ scene: {
+  position: 'relative',
+  width: '100%',
+  height: 'clamp(180px, 34vh, 340px)',
+  minHeight: '0',
+  boxSizing: 'border-box',
+  flexShrink: 0,
+  borderRadius: 'var(--r-lg)',
+  overflow: 'hidden',
+  border: '5px solid rgba(255, 253, 247, 0.95)',
+  boxShadow: 'var(--sh-card)',
+  backgroundImage: 'url("/assets/img/environments/laut.jpg")',
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  backgroundRepeat: 'no-repeat',
+  userSelect: 'none',
+  WebkitUserSelect: 'none',
+},
 
   rod: {
     position: 'absolute',
