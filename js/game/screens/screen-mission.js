@@ -85,6 +85,7 @@ export function renderMission({ chapterId, missionIndex } = {}) {
       title: `${ch.icon} ${ch.title} · Mission ${index + 1}/${missionCount}`,
       backTo: 'chapter-intro',
       backParams: { chapterId: ch.id },
+      className: 'topbar--full',
     }),
 
     // single title row: mission title + inline progress dots
@@ -127,7 +128,7 @@ export function renderMission({ chapterId, missionIndex } = {}) {
 
   function fallbackScreen() {
     return h('main', { class: 'screen screen--mission' },
-      topbar({ title: 'Mission', backTo: 'chapters' }),
+      topbar({ title: 'Mission', backTo: 'chapters', className: 'topbar--full' }),
       h('p', {}, 'Oops! Let\'s pick another one!'),
       h('button', { class: 'btn btn--primary', type: 'button', onclick: () => go('chapters') }, 'Back to the map')
     );

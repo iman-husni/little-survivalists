@@ -105,51 +105,6 @@ export function renderChapterIntro({ chapterId } = {}) {
             type: 'button',
             onclick: () => go('chapter-complete', { chapterId: ch.id }),
           }, 'See your medal 🏅')
-    ),
-
-    // Mission picker: replay any completed mission, or jump into the next
-    // one. Later, not-yet-reached missions stay locked so progression order
-    // is preserved. Uses only shared button styles — no chapter data needed.
-    h('div', {
-      class: 'chapter-intro__missions',
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '10px',
-        width: '100%',
-      },
-    },
-      h('p', {
-        style: { margin: 0, fontWeight: 700, color: 'var(--c-text-title)' },
-      }, 'Missions'),
-      h('div', {
-        style: {
-          display: 'flex',
-          gap: '10px',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-        },
-      },
-        ch.missions.map((mission, i) => {
-          const done = progress ? Boolean(progress.missions[i]) : false;
-          const isNext = hasMission && i === nextMission;
-          const playable = done || isNext;
-
-          return h('button', {
-            class: `btn btn--small ${done ? 'btn--secondary' : 'btn--primary'}`,
-            disabled: !playable,
-            title: done
-              ? 'Replay this mission (star already earned)'
-              : isNext
-                ? 'Play this mission'
-                : 'Finish the earlier missions first',
-            onclick: () => go('mission', { chapterId, missionIndex: i }),
-          },
-            `${i + 1}. ${mission.title ?? `Mission ${i + 1}`}${done ? ' ⭐' : ''}`
-          );
-        })
-      )
     )
   );
 }
