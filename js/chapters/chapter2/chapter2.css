@@ -229,15 +229,15 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   width: min(460px, 92vw);
-  max-height: 88vh;
-  padding: 20px 22px;
+  max-height: min(88vh, calc(100dvh - 100px));
+  padding: 22px 26px;
   border-radius: 20px;
   background: #ffffff;
   border: 4px solid #7ac74f;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
+  overflow-y: auto;
   animation: m1-card-pop 0.3s ease;
 }
 
@@ -272,12 +272,12 @@
 .m1-detective__card-danger {
   margin: 0;
   font-size: 0.95rem;
-  line-height: 1.4;
+  line-height: 1.45;
   color: #455a64;
   background: #fff3e0;
   border: 2px solid #ffb74d;
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 10px 14px;
 }
 
 .m1-detective__card-question {
@@ -421,7 +421,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 0 4px;
 }
 
 .m1-detective__mg-row {
@@ -564,7 +566,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  min-height: 100px;
+  min-height: 84px;
   flex-wrap: wrap;
 }
 
@@ -654,20 +656,12 @@
   transition: width 0.1s linear;
 }
 
-/* dirt variant: brown bar that shrinks as the player scrubs */
-.m1-detective__bar-fill--dirt {
-  background: linear-gradient(90deg, #795548, #4e342e);
-}
-
-/* gravel progress bar + fill (phase 2 of the mud mini-game) */
-.m1-detective__bar--gravel { margin-top: -4px; }
-
-.m1-detective__bar-fill--gravel {
-  width: 0%;
-  background: linear-gradient(90deg, #bdbdbd, #757575);
+/* unified mud mini-game bar: vibrant blue fill — fills 0-100% while
+   scrubbing, resets to 0, then fills 33/66/100% across rinse taps */
+.m1-detective__bar-fill--blue {
+  background: linear-gradient(90deg, #3B9AE1, #2E86DE);
   transition: width 0.25s ease;
 }
-
 /* ---- mud scrub zone ---------------------------------------------------- */
 
 .m1-detective__mg-scrub {
@@ -708,21 +702,40 @@
   );
 }
 
-/* wet-patch icon shown between phase 1 (scrub) and phase 2 (gravel) */
-.m1-detective__scrub-wet { font-size: 2.2rem; }
-
-/* scattered gravel stones in phase 2 */
-.m1-detective__gravel-stone {
+/* clean water splash effects in phase 2 (droplet + ripple only) */
+.m1-detective__splash-drop {
   position: absolute;
-  font-size: 1.1rem;
-  animation: m1-gravel-pop 0.3s ease;
+  bottom: 4px;
+  font-size: 1.2rem;
+  transform: translate(-50%, 0);
+  animation: m1-drop-fly 0.8s ease-out forwards;
+  pointer-events: none;
 }
 
-@keyframes m1-gravel-pop {
-  0% { transform: scale(0) translateY(-8px); opacity: 0; }
-  70% { transform: scale(1.25); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+@keyframes m1-drop-fly {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(-50%, -60px) scale(1.15); opacity: 0; }
 }
+
+.m1-detective__splash-ripple {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(59, 154, 225, 0.75);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: m1-ripple-grow 0.7s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes m1-ripple-grow {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+
+/* wet-patch icon shown between phase 1 (scrub) and phase 2 (rinse) */
+.m1-detective__scrub-wet { font-size: 2.2rem; }
 
 .m1-detective__mg-scrub.is-solved {
   border-color: #2e7d32;
@@ -786,7 +799,7 @@
    gets slightly more room: the status bar lives inside it */
 .m2-adv__stage--reflex {
   cursor: default;
-  max-height: calc(100vh - 250px);
+  max-height: calc(100dvh - 250px);
 }
 
 /* compact top bar: 3 scenario pills + solved counter */
@@ -1643,7 +1656,7 @@
   position: relative;
   /* same wide 16:9 game frame as Missions 1 & 2 */
   width: min(860px, 92vw);
-  max-height: calc(100vh - 190px);
+  max-height: calc(100dvh - 190px);
   aspect-ratio: 16 / 9;
   margin: 0 auto;
   border-radius: 16px;
@@ -2164,71 +2177,6 @@
   0% { transform: translate(-50%, -50%) scale(0.8); }
   60% { transform: translate(-50%, -50%) scale(1.15); }
   100% { transform: translate(-50%, -50%) scale(1); }
-}
-
-/* ---- Chapter completion summary badge ---- */
-
-.m3-task__complete {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  will-change: transform, opacity;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  width: min(520px, 84%);
-  padding: 22px 26px;
-  border-radius: 22px;
-  background: #ffffff;
-  border: 4px solid #ffd54f;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-  text-align: center;
-  animation: m3-complete-pop 0.4s ease;
-}
-
-@keyframes m3-complete-pop {
-  0% { transform: translate(-50%, -50%) scale(0.86); opacity: 0; }
-  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-}
-  100% { transform: scale(1); opacity: 1; }
-}
-
-.m3-task__complete-badge {
-  width: auto;
-  max-width: 140px;
-  max-height: 140px;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 10px rgba(255, 179, 0, 0.45));
-  animation: m3-badge-glow 2s ease-in-out infinite alternate;
-}
-
-@keyframes m3-badge-glow {
-  from { transform: scale(1); opacity: 0.92; }
-  to { transform: scale(1.04); opacity: 1; }
-}
-  to { filter: drop-shadow(0 6px 16px rgba(255, 179, 0, 0.7)); }
-}
-
-.m3-task__complete-title {
-  margin: 0;
-  font-size: 1.25rem;
-  color: #2e7d32;
-}
-
-.m3-task__complete-text {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: #546e7a;
-}
-
-.m3-task__complete-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 /* ------------------------------------------------------------------ */

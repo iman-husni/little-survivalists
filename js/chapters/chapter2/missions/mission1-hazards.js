@@ -78,8 +78,8 @@ const HAZARDS = [
     label: 'Slippery Muddy Path & Loose Rocks',
     hot: { left: '38%', top: '75%', width: '24%', height: '20%' },
     danger: 'Wet mud and slippery moss on the main path can make campers slip and sprain an ankle!',
-    action: 'Scrub Clean, then Sprinkle Gravel!',
-    hint: 'Scrub the mud away, then tap 3 times to sprinkle gravel over the wet patch.',
+    action: 'Scrub Clean, then Rinse with Water!',
+    hint: 'Scrub the mud away, then tap 3 times to rinse with clean water!',
     minigame: 'scrub',
   },
 ];
@@ -555,41 +555,43 @@ export function renderMission1({ onComplete } = {}) {
       );
     },
 
-    /** 💧 Mud, 2 phases: scrub the puddle clean (100% → 0%), then tap
-        3 times to sprinkle dry gravel stones over the wet patch. */
+    /** 💧 Mud, 2 phases on ONE blue progress bar: scrub the mud away
+        (bar fills 0% → 100%), then the bar resets to 0% and 3 taps
+        rinse the path with clean water (33% → 66% → 100%). */
     scrub(hz, onSolved) {
       const PATCH_W = 260; // px, matches the CSS scrub zone width
       const TOTAL_SWIPE = 6; // full left↔right passes needed
-      const GRAVEL_NEEDED = 3;
+      const RINSE_TAPS = 3; // 33% → 66% → 100%
 
-      const dirt = h('div', { class: 'm1-detective__bar-fill m1-detective__bar-fill--dirt' });
-      const gravelBar = h('div', { class: 'm1-detective__bar m1-detective__bar--gravel', style: { display: 'none' } },
-        h('div', { class: 'm1-detective__bar-fill m1-detective__bar-fill--gravel' }));
+      const fill = h('div', { class: 'm1-detective__bar-fill m1-detective__bar-fill--blue' });
       const zone = h('div', {
         class: 'm1-detective__mg-scrub',
         'aria-label': 'Scrub the muddy patch clean by moving back and forth',
       }, h('span', { class: 'm1-detective__scrub-mud', 'aria-hidden': 'true' }, '💩'));
 
       let progress = 0; // 0 → TOTAL_SWIPE (phase 1)
-      let gravel = 0; // 0 → GRAVEL_NEEDED (phase 2)
+      let taps = 0; // 0 → RINSE_TAPS (phase 2)
       let lastX = null;
       let scrubbing = false; // true in phase 1
       let solved = false;
 
+      // phase 1: bar = scrubbing progress; phase 2: bar = rinse taps
+      const setFill = (pct) => { fill.style.width = `${Math.min(100, Math.max(0, pct))}%`; };
+
       const setDirt = () => {
         const pct = Math.max(0, 100 - (progress / TOTAL_SWIPE) * 100);
-        dirt.style.width = `${pct}%`;
         zone.style.setProperty('--scrub-clean', `${100 - pct}%`);
       };
       setDirt();
+      setFill(0);
 
       const endPhase1 = () => {
         scrubbing = false;
         zone.classList.remove('is-scrubbing');
         zone.classList.add('is-scrubbed');
         zone.replaceChildren(h('span', { class: 'm1-detective__scrub-wet', 'aria-hidden': 'true' }, '💦'));
-        zone.setAttribute('aria-label', 'Tap 3 times to sprinkle gravel over the wet patch');
-        gravelBar.style.display = '';
+        zone.setAttribute('aria-label', 'Tap 3 times to rinse the path with clean water');
+        setFill(0); // reset the same blue bar for the rinse phase
         playChime();
       };
 
@@ -599,6 +601,7 @@ export function renderMission1({ onComplete } = {}) {
         if (lastX !== null && Math.abs(clientX - lastX) > 6) {
           progress += Math.abs(clientX - lastX) / (PATCH_W / TOTAL_SWIPE);
           setDirt();
+          setFill((progress / TOTAL_SWIPE) * 100);
           zone.classList.toggle('is-scrubbing', true);
         }
         lastX = clientX;
@@ -614,21 +617,21 @@ export function renderMission1({ onComplete } = {}) {
         if (scrubbing || progress < TOTAL_SWIPE) scrubbing = progress < TOTAL_SWIPE ? true : scrubbing;
         if (scrubbing) move(x);
       };
-      // in phase 2 any click/tap on the patch sprinkles gravel
-      const sprinkle = () => {
+      // in phase 2 any click/tap on the patch pours clean water
+      const rinseTap = () => {
         if (solved || progress < TOTAL_SWIPE) return;
-        gravel += 1;
-        gravelBar.querySelector('.m1-detective__bar-fill--gravel').style.width = `${(gravel / GRAVEL_NEEDED) * 100}%`;
+        taps += 1;
+        setFill((taps / RINSE_TAPS) * 100);
+        // clean water splash only: droplets + ripple inside the box
         zone.append(h('span', {
-          class: 'm1-detective__gravel-stone',
+          class: 'm1-detective__splash-drop',
           'aria-hidden': 'true',
-          style: {
-            left: `${18 + Math.random() * 64}%`,
-            top: `${22 + Math.random() * 56}%`,
-          },
-        }, '🪨'));
+          style: { left: `${20 + Math.random() * 60}%`, animationDelay: '0s' },
+        }, '💧'));
+        zone.append(h('span', { class: 'm1-detective__splash-ripple', 'aria-hidden': 'true',
+          style: { left: `${30 + Math.random() * 40}%`, top: `${40 + Math.random() * 30}%` } }));
         playChime();
-        if (gravel >= GRAVEL_NEEDED) {
+        if (taps >= RINSE_TAPS) {
           solved = true;
           zone.classList.add('is-solved');
           onSolved();
@@ -642,15 +645,14 @@ export function renderMission1({ onComplete } = {}) {
       for (const ev of ['pointerdown', 'mousedown', 'touchstart']) {
         zone.addEventListener(ev, pointerDown, { passive: false });
       }
-      zone.addEventListener('click', sprinkle);
+      zone.addEventListener('click', rinseTap);
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'mouseup', 'mouseleave', 'touchend']) {
         zone.addEventListener(ev, () => { lastX = null; zone.classList.remove('is-scrubbing'); });
       }
 
       return h('div', { class: 'm1-detective__mg' },
         zone,
-        h('div', { class: 'm1-detective__bar' }, dirt),
-        gravelBar
+        h('div', { class: 'm1-detective__bar' }, fill)
       );
     },
   };

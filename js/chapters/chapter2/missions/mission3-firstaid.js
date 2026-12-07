@@ -28,7 +28,6 @@
 
 import { h } from '/js/game/core/dom.js';
 import { go } from '/js/game/core/router.js';
-import { completeMission, completeChapter } from '/js/game/core/state.js';
 
 const IMG = '/assets/img/chapters/chapter2';
 
@@ -185,11 +184,6 @@ function shuffle(array) {
   return copy;
 }
 
-// Preload the completion badge on mission init so it renders
-// instantaneously with zero decode delay when Task 3 finishes.
-const BADGE_SRC = '/assets/img/badges/chapter2-badge.png';
-const badgePreload = new Image();
-badgePreload.src = BADGE_SRC;
 
 export function renderMission3({ onComplete } = {}) {
   // replay-safe state
@@ -251,36 +245,17 @@ export function renderMission3({ onComplete } = {}) {
     if (done) return;
     done = true;
     counterText.textContent = '3 / 3'; // all tasks are complete now
-    completeMission('chapter2', 2);
-    completeChapter('chapter2');
     playChime(true);
     // strip every Task 2 steam/water particle and lingering overlay in one
-    // sweep so only the clean completion card remains
+    // sweep, then hand off to the shared completion flow
     stageFrame.querySelectorAll(
       '.m3-task__splash-drop, .m3-task__splash-ripple, .m3-task__splash-steam, .m3-task__splash-layer, .m3-task__rain'
     ).forEach((el) => el.remove());
-    taskArea.replaceChildren(
-      h('div', { class: 'm3-task__complete' },
-        h('img', {
-          class: 'm3-task__complete-badge',
-          src: BADGE_SRC, // preloaded at mission init — zero decode delay
-          alt: 'Safety Scout Badge',
-        }),
-        h('h2', { class: 'm3-task__complete-title' }, 'Chapter 2 Complete — Master Safety Scout!'),
-        h('p', { class: 'm3-task__complete-text' },
-          'You treated a scraped knee, cooled out the campfire ashes, and secured every lashing. Tapak Perkhemahan is fully safe — congratulations, Master Safety Scout! 🏅'),
-        h('div', { class: 'm3-task__complete-actions' },
-          h('button', {
-            class: 'btn btn--secondary',
-            onclick: () => replayMission(),
-          }, 'Play Again ↻'),
-          h('button', {
-            class: 'btn btn--primary',
-            onclick: () => go('chapter-intro', { chapterId: 'chapter2' }),
-          }, 'Back to Chapter Map 🗺️')
-        )
-      )
-    );
+    // Standard completion: the shell records the mission star + confetti,
+    // then the shared "See Your Medal" screen takes over (same flow as
+    // Chapters 1, 3 and 4).
+    onComplete?.();
+    setTimeout(() => go('chapter-complete', { chapterId: 'chapter2' }), 900);
   }
 
   function mountTask() {
