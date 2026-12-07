@@ -132,7 +132,7 @@ export function mapTransition({ chapterId, dialogue = null }) {
       return;
     }
 
-    // sample the traced road for footstep positions
+    // sample the traced road for footstep positions (+ heading angle)
     const total = routePath.getTotalLength();
     let step = 0;
     const timer = setInterval(() => {
@@ -143,21 +143,40 @@ export function mapTransition({ chapterId, dialogue = null }) {
       }
       const at = (step / (FOOTSTEP_COUNT - 1)) * total;
       const p = routePath.getPointAtLength(at);
-      routeSvg.append(footstep(p.x, p.y));
+      // tangent angle: sample a point slightly ahead along the path
+      const ahead = routePath.getPointAtLength(Math.min(at + 2, total));
+      const angle = Math.atan2(ahead.y - p.y, ahead.x - p.x) * (180 / Math.PI);
+      routeSvg.append(footstep(p.x, p.y, step, angle));
       step += 1;
     }, FOOTSTEP_INTERVAL_MS);
   }
 
-  function footstep(x, y) {
-    // glowing teardrop drawn directly in SVG image coordinates
+  function footstep(x, y, index, angleDeg) {
+    // Scout boot footprint: alternating left/right shoe soles drawn
+    // directly in SVG image coordinates, rotated to point along the
+    // direction of travel (path tangent).
     const g = document.createElementNS(SVG_NS, 'g');
-    g.setAttribute('class', 'map-route__step');
-    g.setAttribute('transform', `translate(${x} ${y})`);
+    const side = index % 2 === 0 ? 1 : -1; // alternate left/right foot
+    g.setAttribute('class', `map-route__step map-route__step--${side > 0 ? 'left' : 'right'}`);
+    // translate to the sample point, rotate to the tangent, then offset
+    // perpendicular so the two feet walk side-by-side on the road
+    const off = side * 3.2; // ~3px lateral spacing in image space
+    const rad = (angleDeg * Math.PI) / 180;
+    const ox = -Math.sin(rad) * off;
+    const oy = Math.cos(rad) * off;
+    g.setAttribute(
+      'transform',
+      `translate(${x + ox} ${y + oy}) rotate(${angleDeg})`
+    );
 
-    const drop = document.createElementNS(SVG_NS, 'path');
-    // small teardrop ~8px in the 779-wide image space
-    drop.setAttribute('d', 'M0,-9 C4,-3 6,1 6,4 A6,6 0 1 1 -6,4 C-6,1 -4,-3 0,-9 Z');
-    g.append(drop);
+    // boot sole: rounded heel + toe outline, ~14px long in image space
+    const boot = document.createElementNS(SVG_NS, 'path');
+    boot.setAttribute('d',
+      'M -3.4,-6.5 C -3.4,-9 3.4,-9 3.4,-6.5 ' +      // rounded toe
+      'C 3.4,-2 3.2,2.5 2.6,5 ' +                      // inner arch
+      'C 2.2,6.8 -2.2,6.8 -2.6,5 ' +                   // rounded heel
+      'C -3.2,2.5 -3.4,-2 -3.4,-6.5 Z');
+    g.append(boot);
     return g;
   }
 

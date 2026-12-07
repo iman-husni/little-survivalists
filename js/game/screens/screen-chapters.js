@@ -31,12 +31,13 @@ import { SFX } from '/js/game/sfx.js';
  * (same aspect ratio, so the curves track the artwork at any size).
  */
 const ROAD_SEGMENTS = {
-  // Pekan Ceria (Mall) -> Tapak Perkhemahan (Campsite)
-  chapter1: 'M 295 475 C 320 440 340 425 345 415 C 350 370 348 340 345 315 C 390 318 440 322 485 335',
-  // Tapak Perkhemahan (Campsite) -> Hutan Rimba (Woods)
-  chapter2: 'M 485 335 C 450 315 410 295 380 285 C 345 272 300 262 270 255 C 258 240 242 228 230 215',
-  // Hutan Rimba (Woods) -> Dapur Rimba (Outdoor Cooking Area)
-  chapter3: 'M 230 215 C 275 185 320 168 365 155 C 430 138 500 125 565 120 C 645 128 725 165 785 215',
+  // Pekan Ceria (Mall) -> signpost fork -> Tapak Perkhemahan (Campsite):
+  // up the main road from the mall, curve right at the fork
+  chapter1: 'M 240 450 C 252 384 284 328 340 287 L 340 287 C 388 272 440 260 480 247',
+  // Tapak Perkhemahan (Campsite) -> fork -> winding jungle road -> Hutan Rimba
+  chapter2: 'M 480 247 C 440 260 388 272 340 287 L 340 287 C 293 299 238 276 200 236 C 173 209 163 185 170 180 C 190 137 214 108 240 90',
+  // Hutan Rimba (Woods) -> fork -> upper-middle road -> coastal road -> Dapur Rimba
+  chapter3: 'M 240 90 C 214 108 190 137 170 180 C 163 185 173 209 200 236 C 238 276 293 299 340 287 L 340 287 C 381 263 423 238 460 214 C 511 186 556 157 580 169 C 630 146 680 122 720 124 C 753 114 776 106 790 96',
 };
 
 /** The chapter after `completedId` in the walk order (or null). */
@@ -127,10 +128,10 @@ export function renderChapters() {
 
 /** Pin positions in the same 1000×562 space as ROAD_SEGMENTS. */
 const MAP_PIN_SPOTS = {
-  chapter1: { x: 295, y: 475 }, // Pekan Ceria — Shopping Mall
-  chapter2: { x: 485, y: 335 }, // Tapak Perkhemahan — Campsite
-  chapter3: { x: 230, y: 215 }, // Hutan Rimba — Woods
-  chapter4: { x: 785, y: 215 }, // Dapur Rimba — Outdoor Cooking Area
+  chapter1: { x: 240, y: 450 }, // Pekan Ceria — Shopping Mall
+  chapter2: { x: 480, y: 247 }, // Tapak Perkhemahan — Campsite
+  chapter3: { x: 240, y: 90 },  // Hutan Rimba — Woods
+  chapter4: { x: 790, y: 96 },  // Dapur Rimba — Outdoor Cooking Area
 };
 
 /**
