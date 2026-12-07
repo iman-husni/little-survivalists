@@ -1,3 +1,4 @@
+
 /**
  * c4-mission-layout.js
  * Chapter 4 — Dapur Rimba mission layout.
@@ -7,6 +8,8 @@
  * - Kitchen image fills one large rounded mission stage.
  * - White overlay fades the background.
  * - Mission content sits above the image.
+ * - Scout / Pandu Puteri character is hidden.
+ * - Fishing screen spacing is reduced to prevent scrolling.
  * - Applies to all Chapter 4 missions.
  */
 
@@ -38,8 +41,6 @@ export function ensureC4MissionLayout() {
 
 /* =========================================
    2. MAIN MISSION STAGE
-   Kitchen image is contained HERE,
-   NOT on the entire screen.
    ========================================= */
 
 .screen--mission:has(.c4-mission) .c4-mission {
@@ -140,42 +141,30 @@ export function ensureC4MissionLayout() {
 
 
 /* =========================================
-   7. MISSION SHELL
+   7. HIDE SCOUT / PANDU PUTERI
+   Chapter 4 only
    ========================================= */
 
-.screen--mission:has(.c4-mission) .mission-shell__side {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--sp-3);
-  flex: 1;
-  width: 100%;
-}
-
 .screen--mission:has(.c4-mission) .mission-shell__explorer {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  padding-left: var(--sp-2);
+  display: none !important;
 }
 
-.screen--mission:has(.c4-mission) .mission-shell__explorer .explorer__art {
-  --explorer-size: clamp(110px, 17vh, 170px);
-  border-width: 3px;
-}
+
+/* =========================================
+   8. MISSION SHELL BODY
+   ========================================= */
 
 .screen--mission:has(.c4-mission) .mission-shell__body {
   flex: 1 1 auto;
   min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
 
 
 /* =========================================
-   8. MISSION PATH OPTIONS
+   9. MISSION PATH OPTIONS
    ========================================= */
 
 .c4-mission .mission-path__pebble {
@@ -193,7 +182,7 @@ export function ensureC4MissionLayout() {
 
 
 /* =========================================
-   9. BUTTONS
+   10. BUTTONS
    ========================================= */
 
 .c4-mission .btn--big {
@@ -203,14 +192,19 @@ export function ensureC4MissionLayout() {
 
 
 /* =========================================
-   10. SHORT SCREEN
+   11. SHORT SCREEN
    ========================================= */
 
 @media (max-height: 700px) {
 
   .screen--mission:has(.c4-mission) .c4-mission {
     min-height: calc(100dvh - 130px);
-    padding: 14px;
+    padding: 10px;
+  }
+
+  .screen--mission:has(.c4-mission) .mission-panel {
+    gap: var(--sp-2);
+    padding: 10px 16px;
   }
 
   .c4-mission .mission-path__pebble {
@@ -221,15 +215,11 @@ export function ensureC4MissionLayout() {
   .c4-mission .mission-path__icon {
     font-size: clamp(40px, 6vw, 54px);
   }
-
-  .screen--mission:has(.c4-mission) .mission-shell__explorer .explorer__art {
-    --explorer-size: clamp(84px, 12vh, 116px);
-  }
 }
 
 
 /* =========================================
-   11. MOBILE
+   12. MOBILE
    ========================================= */
 
 @media (max-width: 520px) {
