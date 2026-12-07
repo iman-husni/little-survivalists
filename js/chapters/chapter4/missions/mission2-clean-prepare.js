@@ -13,15 +13,20 @@
  *   4. Chop board   — drag each ingredient onto the big board, tap the
  *                     board to chop with the grown-up, and the chopped
  *                     pieces hop onto the plate before the next one.
- *   5. Success      — star + Retry Mission / Continue (onComplete).
+ *   5. Success      — star + "Play Again ↻" / "Next Mission ▶" (seals the
+ *                     star and jumps straight into Mission 3, the same
+ *                     completion pattern as chapter 2's missions).
  *
  * Same shell as the other chapter missions: inline styles over shared
  * design tokens, pebble choices, retry + continue on the final screen.
  */
 
 import { h, clear } from '/js/game/core/dom.js';
+import { go } from '/js/game/core/router.js';
+import { completeMission } from '/js/game/core/state.js';
 import { emit, Topics } from '/js/game/core/events.js';
 import { toast, confetti } from '/js/game/components/feedback.js';
+import { SFX } from '/js/game/sfx.js';
 import { ensureC4MissionLayout } from './c4-mission-layout.js';
 
 /* ------------------------------------------------------------------ */
@@ -131,6 +136,7 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
       h('button', {
         class: 'btn btn--primary btn--big',
         onclick: () => {
+          SFX.playPop();
           emit(Topics.MissionStarted, { chapterId, missionIndex });
           swap(washHandsScreen());
         },
@@ -265,17 +271,20 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
       const icon = itemIcons[i];
 
       if (icon.dataset.done === '1') {
+        SFX.playPop();
         toast(`${WASH_STEPS[i].label} is already used! ✅`);
         return;
       }
       if (i !== step) {
         // gentle feedback: wrong order, same screen, simply try again
+        SFX.playError();
         emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: false });
         toast(WASH_STEPS[i].wrong);
         return;
       }
 
       const item = WASH_STEPS[i];
+      SFX.playSuccess();
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
       busy = true;
       icon.dataset.done = '1';
@@ -399,6 +408,7 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
 
     function wash(veggie, pebble) {
       if (washed.has(veggie.label)) return;
+      SFX.playSuccess();
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
 
       washed.add(veggie.label);
@@ -715,10 +725,12 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
 
     function placeOnBoard(item, pebble) {
       if (board.dataset.waiting) {
+        SFX.playError();
         toast('Chop this one first! Tap the board! 🔪');
         return;
       }
 
+      SFX.playPop();
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
       board.dataset.waiting = item.label;
       waitingPebble = pebble;
@@ -742,6 +754,7 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
       const item = BOARD_ITEMS.find((i) => i.label === label);
       if (!item) return;
       chopping = true;
+      SFX.playSuccess();
 
       const boardItemEl = boardTray.firstElementChild;
 
@@ -891,7 +904,7 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--primary btn--big',
-        onclick: () => swap(successScreen()),
+        onclick: () => { SFX.playFanfare(); swap(successScreen()); },
       }, 'Next ▶')
     );
   }
@@ -912,17 +925,23 @@ export function cleanPrepareMission({ chapterId, missionIndex, onComplete }) {
         'little chef! Ooh-ooh-AHH!"'
       ),
       h('p', { style: styles.toolLine },
-        h('small', {}, 'Press Continue to cook the camping meal in Mission 3! 🍳')
+        h('small', {}, 'Next: cook the camping meal in Mission 3! 🍳')
       ),
       h('div', { style: styles.buttonRow },
         h('button', {
           class: 'btn btn--secondary btn--big',
-          onclick: () => swap(storyScreen()),
-        }, '↻ Retry Mission'),
+          onclick: () => { SFX.playPop(); swap(storyScreen()); },
+        }, '↻ Play Again'),
         h('button', {
           class: 'btn btn--primary btn--big',
-          onclick: onComplete,
-        }, 'Continue ▶')
+          // seal the star first, then jump straight into Mission 3
+          // (same pattern as chapter 2's missions)
+          onclick: () => {
+            SFX.playFanfare();
+            completeMission('chapter4', 1);
+            go('mission', { chapterId: 'chapter4', missionIndex: 2 });
+          },
+        }, 'Next Mission ▶')
       )
     );
   }

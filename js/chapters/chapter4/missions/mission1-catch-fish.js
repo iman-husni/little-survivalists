@@ -9,7 +9,9 @@
  *   3. Minigame    — "steady hands" bar: hold anywhere on the bar to
  *                    keep the bobber inside the moving golden fish
  *                    zone. Fill the catch meter to land the fish.
- *   4. Success     — caught-fish card, then onComplete().
+ *   4. Success     — caught-fish card, "Play Again ↻" / "Next Mission ▶"
+ *                    (seals the star and jumps straight into Mission 2,
+ *                    the same completion pattern as chapter 2's missions).
  *
  * Everything is inline-styled because chapters own their mission look;
  * shared CSS/classes (btn, mission-feedback, mission-path) are reused
@@ -17,8 +19,11 @@
  */
 
 import { h, clear } from '/js/game/core/dom.js';
+import { go } from '/js/game/core/router.js';
+import { completeMission } from '/js/game/core/state.js';
 import { emit, Topics } from '/js/game/core/events.js';
 import { toast, confetti } from '/js/game/components/feedback.js';
+import { SFX } from '/js/game/sfx.js';
 import { ensureC4MissionLayout } from './c4-mission-layout.js';
 
 /* ------------------------------------------------------------------ */
@@ -90,6 +95,9 @@ const FOODS = [
 export function catchFishMission({ chapterId, missionIndex, onComplete }) {
   ensureC4MissionLayout();
 
+  // the mission opens ON the sea: story + gear-picking ride over the
+  // laut.jpg backdrop; once the fishing starts the shell background
+  // returns to the (white-washed) dapur rimba environment
   const root = h('section', {
     class: 'mission-shell__placeholder c4-mission',
     style: { gap: '0' },
@@ -116,6 +124,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       h('button', {
         class: 'btn btn--primary btn--big',
         onclick: () => {
+          SFX.playPop();
           emit(Topics.MissionStarted, { chapterId, missionIndex });
           swap(equipmentScreen());
         },
@@ -152,11 +161,13 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
     emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: option.correct });
 
     if (option.correct) {
+      SFX.playSuccess();
       swap(minigameScreen());
       return;
     }
 
     // gentle feedback + same screen stays, so the child simply tries again
+    SFX.playError();
     toast('Almost! Try another one 🐟');
   }
 
@@ -224,6 +235,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       if (done) return;
       if (phase === 'wait') {
         // an early tap: gentle nudge, keep waiting
+        SFX.playError();
         toast('Not yet — wait for the wiggle! 🐟');
         return;
       }
@@ -298,6 +310,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       done = true;
       cancelAnimationFrame(raf);
       rod.classList.remove('is-bite', 'is-pull');
+      SFX.playError();
       emit(Topics.MissionFailed, { chapterId, missionIndex, reason: 'fish-escaped' });
       toast('So close! The fish wiggled away — let\'s try again! 💦');
       setTimeout(() => swap(retryScreen()), 900);
@@ -314,6 +327,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
         'aria-label': 'Fish caught on the line',
       });
       scene.append(flyingFish);
+      SFX.playSuccess();
       confetti(30);
       toast('You caught a fish! 🎣✨');
       setTimeout(() => swap(fishCaughtScreen()), 1600);
@@ -349,7 +363,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--secondary btn--big',
-        onclick: () => swap(minigameScreen()),
+        onclick: () => { SFX.playPop(); swap(minigameScreen()); },
       }, 'Try again 🎣')
     );
   }
@@ -376,7 +390,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--primary btn--big',
-        onclick: () => swap(kitchenIntroScreen()),
+        onclick: () => { SFX.playPop(); swap(kitchenIntroScreen()); },
       }, 'Return to Kitchen 🏡')
     );
   }
@@ -397,7 +411,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--primary btn--big',
-        onclick: () => swap(gatherScreen()),
+        onclick: () => { SFX.playPop(); swap(gatherScreen()); },
       }, 'Let\'s gather! 🧺')
     );
   }
@@ -494,6 +508,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: food.correct });
 
       if (food.correct) {
+        SFX.playSuccess();
         toast(`${food.label} — into the basket! ✅ ${food.lesson}`);
         addToBasket(food);
         if (pebble) {
@@ -502,6 +517,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
           pebble.setAttribute('aria-label', `${food.label} — already in the basket!`);
         }
       } else {
+        SFX.playError();
         toast(`${food.label}? ${food.lesson}`);
       }
     }
@@ -548,7 +564,7 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--primary btn--big',
-        onclick: () => swap(successScreen()),
+        onclick: () => { SFX.playFanfare(); swap(successScreen()); },
       }, 'Next ▶')
     );
   }
@@ -576,12 +592,18 @@ export function catchFishMission({ chapterId, missionIndex, onComplete }) {
       h('div', { style: styles.buttonRow },
         h('button', {
           class: 'btn btn--secondary btn--big',
-          onclick: () => swap(storyScreen()),
-        }, '↻ Retry Mission'),
+          onclick: () => { SFX.playPop(); swap(storyScreen()); },
+        }, '↻ Play Again'),
         h('button', {
           class: 'btn btn--primary btn--big',
-          onclick: onComplete,
-        }, 'Continue ▶')
+          // seal the star first, then jump straight into Mission 2
+          // (same pattern as chapter 2's missions)
+          onclick: () => {
+            SFX.playFanfare();
+            completeMission('chapter4', 0);
+            go('mission', { chapterId: 'chapter4', missionIndex: 1 });
+          },
+        }, 'Next Mission ▶')
       )
     );
   }

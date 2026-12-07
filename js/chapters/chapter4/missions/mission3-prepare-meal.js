@@ -9,17 +9,27 @@
  *                    = perfectly grilled.
  *   3. Sandwich    — bread, lettuce, chopped tomato, chopped cucumber,
  *                    chopped egg, bread — stacked layer by layer.
- *   4. Final meal  — grilled fish + sandwich together, chapter medal, then
- *                    onComplete().
+ *   4. Final meal  — grilled fish + sandwich together, then the chapter
+ *                    finale: completeMission + completeChapter seal the
+ *                    star and the Camping Kitchen badge, with "Play
+ *                    Again ↻" / "Back to Chapter Map 🗺️" (the same finale
+ *                    pattern as chapter 2's mission 3).
  *
  * Same shell as Missions 1 & 2: inline styles over shared tokens, shared
  * btn / mission-path pebble classes, retry + continue buttons on success.
  */
 
 import { h, clear } from '/js/game/core/dom.js';
+import { go } from '/js/game/core/router.js';
+import { completeMission, completeChapter } from '/js/game/core/state.js';
 import { emit, Topics } from '/js/game/core/events.js';
 import { toast, confetti } from '/js/game/components/feedback.js';
+import { SFX } from '/js/game/sfx.js';
 import { ensureC4MissionLayout } from './c4-mission-layout.js';
+
+/* The Camping Kitchen merit badge shown on the chapter finale (matches
+   the badge artwork used by the shared completion screen). */
+const CHAPTER4_BADGE_SRC = '/assets/img/badges/module-camping-kitchen.png';
 
 /* ------------------------------------------------------------------ */
 /* Data                                                                */
@@ -62,6 +72,11 @@ const GRILL_RULES = {
 export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
   ensureC4MissionLayout();
 
+  // chapter completion is sealed once, on the first victory screen —
+  // replays never re-award (completeMission/completeChapter no-op anyway,
+  // but this also guards the celebration copy between replays)
+  let chapterDone = false;
+
   const root = h('section', {
     class: 'mission-shell__placeholder c4-mission',
     style: { gap: '0' },
@@ -88,6 +103,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       h('button', {
         class: 'btn btn--primary btn--big',
         onclick: () => {
+          SFX.playPop();
           emit(Topics.MissionStarted, { chapterId, missionIndex });
           swap(grillScreen());
         },
@@ -180,6 +196,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       phase = 'done';
       cancelAnimationFrame(raf);
       fish.setAttribute('aria-label', 'Raw fish');
+      SFX.playError();
       emit(Topics.MissionFailed, { chapterId, missionIndex, reason: 'fish-raw' });
       toast('Too early — it\'s still raw! Wait for the golden zone! 🐟');
       setTimeout(() => swap(grillRetryScreen('raw')), 900);
@@ -190,6 +207,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       cancelAnimationFrame(raf);
       fish.style.filter = 'grayscale(0.8) brightness(0.6)';
       fish.setAttribute('aria-label', 'Burnt fish');
+      SFX.playError();
       emit(Topics.MissionFailed, { chapterId, missionIndex, reason: 'fish-burnt' });
       toast('Oh no — too toasty! Let\'s try another fish 🐟');
       setTimeout(() => swap(grillRetryScreen('burnt')), 900);
@@ -201,6 +219,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       fish.style.backgroundImage = `url("${FISH_IMAGES.grilled}")`;
       fish.setAttribute('aria-label', 'Grilled fish');
       fish.classList.add('is-grilled');
+      SFX.playSuccess();
       toast('Perfectly grilled! Golden and yum! ✅');
       setTimeout(() => swap(sandwichScreen()), 1200);
     }
@@ -243,7 +262,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--secondary btn--big',
-        onclick: () => swap(grillScreen()),
+        onclick: () => { SFX.playPop(); swap(grillScreen()); },
       }, 'Try again 🐟')
     );
   }
@@ -289,6 +308,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       if (!item) return false;
       if (item !== SANDWICH_STEPS[step]) {
         // out of order: bounce it back and nudge toward the right one
+        SFX.playError();
         const now = performance.now();
         if (now - lastHintAt > 1500) {
           toast(`Not yet! Next is the ${SANDWICH_STEPS[step].label} 🥪`);
@@ -307,6 +327,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
         stackImg.classList.add('is-step-pop');
       }
 
+      SFX.playSuccess();
       toast(`${item.label}: ${item.lesson}`);
       step += 1;
       held = null;
@@ -433,6 +454,7 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
         onclick: () => {
           if (step >= SANDWICH_STEPS.length) return;
           if (performance.now() < suppressTapUntil) return; // just dragged
+          SFX.playPop();
           held = held === item ? null : item;
           refreshTray();
         },
@@ -517,40 +539,51 @@ export function prepareMealMission({ chapterId, missionIndex, onComplete }) {
       ),
       h('button', {
         class: 'btn btn--primary btn--big',
-        onclick: () => swap(successScreen()),
+        onclick: () => { SFX.playFanfare(); swap(successScreen()); },
       }, 'Next ▶')
     );
   }
 
-  /* ---------------- 5. success ---------------- */
+  /* ---------------- 5. success: the chapter finale ---------------- */
 
   function successScreen() {
+    if (!chapterDone) {
+      chapterDone = true;
+      // seal the star AND the chapter medal (badge + 3-star bonus), then
+      // route back to the hub — same finale pattern as chapter 2's
+      // mission 3
+      completeMission('chapter4', 2);
+      completeChapter('chapter4');
+      SFX.playFanfare();
+    }
     confetti(40);
     return panel(
       { mascot: '🐒' },
-      h('div', {
-        style: styles.medalCrest,
-        role: 'img',
-        'aria-label': 'Dapur Rimba chapter medal',
-      }, '🏅'),
-      h('h2', { style: styles.storyTitle }, 'You cooked the camping meal!'),
+      h('img', {
+        style: styles.medalBadgeImg,
+        src: CHAPTER4_BADGE_SRC,
+        alt: 'Camping Kitchen Badge',
+      }),
+      h('h2', { style: styles.storyTitle }, 'Chapter 4 Complete — Camping Kitchen!'),
       h('p', { style: styles.rewardLine }, '⭐ Mission complete! 🏅 Chapter finished!'),
       h('p', { style: styles.storyBody },
         '"Three stars — fish caught, basket filled, meal cooked! You are a ' +
         'real little survivalist chef! Ooh-ooh-AHH!"'
       ),
-      h('p', { style: styles.toolLine },
-        h('small', {}, 'Press Continue to collect your medal and finish Dapur Rimba!')
-      ),
       h('div', { style: styles.buttonRow },
         h('button', {
           class: 'btn btn--secondary btn--big',
-          onclick: () => swap(storyScreen()),
-        }, '↻ Retry Mission'),
+          // replay the whole mission from the story — progress stays saved
+          onclick: () => {
+            SFX.playPop();
+            chapterDone = false;
+            swap(storyScreen());
+          },
+        }, '↻ Play Again'),
         h('button', {
           class: 'btn btn--primary btn--big',
-          onclick: onComplete,
-        }, 'Continue ▶')
+          onclick: () => { SFX.playPop(); go('chapter-intro', { chapterId: 'chapter4' }); },
+        }, 'Back to Chapter Map 🗺️')
       )
     );
   }
@@ -881,6 +914,15 @@ const styles = {
   },
 
   /* --- success --- */
+
+  /* the Camping Kitchen badge artwork on the chapter finale */
+  medalBadgeImg: {
+    width: 'clamp(140px, 20vw, 200px)',
+    aspectRatio: '1 / 1',
+    objectFit: 'contain',
+    filter: 'drop-shadow(0 6px 14px rgba(255, 179, 0, 0.45))',
+    animation: 'fish-flop 1.6s ease-in-out infinite',
+  },
 
   medalCrest: {
     display: 'flex',
