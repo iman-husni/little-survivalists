@@ -24,35 +24,73 @@ export function ensureC4MissionLayout() {
   const sheet = document.createElement('style');
   sheet.id = STYLE_ID;
   sheet.textContent = `
-/* ===== Chapter 4 mission layout (scoped to .c4-mission bodies) ===== */
-
-/* full-bleed mission screen: drop the app max-width cap, tighten gaps */
+/* 1. The mission screen: standard layout, relative so the background stays inside it.
+   padding-top is zeroed so the in-flow topbar sticks to the very top —
+   no reserved gap above the header. */
 .screen--mission:has(.c4-mission) {
+  position: relative;
   max-width: 100%;
-  gap: var(--sp-2);
+  min-height: 100dvh;
+  background-color: var(--c-canvas);
+  padding-top: 0 !important;
+  padding-bottom: var(--sp-2);
 }
 
-/* environment stage fills more of the screen (cover = crop, no stretch) */
-.screen--mission:has(.c4-mission) .stage__frame {
-  aspect-ratio: auto;
-  height: clamp(200px, 34vh, 430px);
+/* 2. The background image: absolute inside the screen */
+.screen--mission:has(.c4-mission)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/assets/img/environments/dapur-rimba.jpg');
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
 }
 
-/* mission header: bigger title + progress dots */
-.screen--mission:has(.c4-mission) .mission-shell__title {
-  font-size: var(--fs-xl);
-}
-.screen--mission:has(.c4-mission) .mission-dots li {
-  width: 22px;
-  height: 22px;
+/* 3. The white overlay: absolute inside the screen */
+.screen--mission:has(.c4-mission)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
 }
 
-/* mission body fills the remaining vertical space */
-.screen--mission:has(.c4-mission) .mission-shell__placeholder {
+/* 4. FORCE ALL direct children to sit ON TOP of the background and overlay */
+.screen--mission:has(.c4-mission) > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* --- Keep your existing layout rules exactly as they are below --- */
+.screen--mission:has(.c4-mission) .mission-shell__side {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
   flex: 1;
+  width: 100%;
 }
-
-/* choice pebbles: bigger circles, bigger icons, readable labels */
+.screen--mission:has(.c4-mission) .mission-shell__explorer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  padding-left: var(--sp-2);
+}
+.screen--mission:has(.c4-mission) .mission-shell__explorer .explorer__art {
+  --explorer-size: clamp(110px, 17vh, 170px);
+  border-width: 3px;
+}
+.screen--mission:has(.c4-mission) .mission-shell__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .c4-mission .mission-path__pebble {
   width: clamp(92px, 15vw, 132px);
   height: clamp(92px, 15vw, 132px);
@@ -63,26 +101,14 @@ export function ensureC4MissionLayout() {
 .c4-mission .mission-path__label {
   font-size: var(--fs-lg);
 }
-
-/* chunky primary buttons for little hands */
 .c4-mission .btn--big {
   font-size: var(--fs-lg);
   padding: 16px 34px;
 }
-.c4-mission .btn--small {
-  font-size: var(--fs-md);
-}
-
-/* mission panel card fills the width */
 .c4-mission .mission-panel {
   max-width: 100%;
 }
-
-/* compact on short/landscape screens: stage yields space first */
 @media (max-height: 700px) {
-  .screen--mission:has(.c4-mission) .stage__frame {
-    height: clamp(160px, 26vh, 280px);
-  }
   .c4-mission .mission-path__pebble {
     width: clamp(80px, 12vw, 104px);
     height: clamp(80px, 12vw, 104px);
@@ -90,9 +116,10 @@ export function ensureC4MissionLayout() {
   .c4-mission .mission-path__icon {
     font-size: clamp(40px, 6vw, 54px);
   }
+  .screen--mission:has(.c4-mission) .mission-shell__explorer .explorer__art {
+    --explorer-size: clamp(84px, 12vh, 116px);
+  }
 }
-
-/* phones: keep everything visible, no sideways scrolling */
 @media (max-width: 520px) {
   .c4-mission .mission-path {
     gap: var(--sp-3);
