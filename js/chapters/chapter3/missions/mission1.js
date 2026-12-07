@@ -107,9 +107,9 @@ function positionsFor(count) {
 
 /** 3 bin drop-zones along the scene bottom, colour-coded. */
 const BINS = [
-  { id: 'recyclables', label: 'Recyclables', icon: '🗑️', color: 'var(--c-green)', pos: '14%', hint: 'Cups, cans and bags can become new things!' },
-  { id: 'food', label: 'Food waste', icon: '🗑️', color: 'var(--c-orange)', pos: '50%', hint: 'Food scraps rot into compost for the soil!' },
-  { id: 'other', label: 'Other rubbish', icon: '🗑️', color: 'var(--c-teal)', pos: '86%', hint: 'Balloons and batteries go in the rubbish bin!' },
+  { id: 'recyclables', label: 'Recyclables', icon: '🗑️', color: 'var(--c-green)', pos: '14%', hint: 'Can be recycled into new things!' },
+  { id: 'food', label: 'Food waste', icon: '🗑️', color: 'var(--c-orange)', pos: '50%', hint: 'Turns into compost for the soil!' },
+  { id: 'other', label: 'Other rubbish', icon: '🗑️', color: 'var(--c-teal)', pos: '86%', hint: 'Goes safely in the rubbish bin!' },
 ];
 
 /** Stage 2: 3 muddy spill spots near the tent and riverbank. */
