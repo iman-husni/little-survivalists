@@ -74,7 +74,13 @@ export function renderMission({ chapterId, missionIndex } = {}) {
   // Chapter 3 hides the bottom scout explorer row during gameplay (the
   // in-scene gameplay handles the scout's presence itself); the topbar
   // avatar chip is unaffected.
+  // Chapter 4 missions own their visuals end-to-end: their bodies render
+  // full illustrations inline, so the shared environment stage would only
+  // duplicate art and eat vertical space. For those, the shell skips the
+  // stage and tucks the explorer character alongside the mission body
+  // (left side) over the background picture with the white overlay.
   const isChapter3 = ch.id === 'chapter3';
+  const isChapter4 = ch.id === 'chapter4';
 
   const screen = h('main', {
     class: `screen screen--mission ${isChapter3 ? 'screen--mission--no-scout' : ''}`.trim(),
@@ -100,16 +106,27 @@ export function renderMission({ chapterId, missionIndex } = {}) {
       )
     ),
 
-    h('div', { style: { width: '100%' } },
-      stage(ch.scene, { alt: `${ch.title} environment` })
-    ),
+    isChapter4
+      ? // chapter 4: no environment stage — the background picture with
+        // white overlay sits behind the explorer (left) + mission body
+        h('div', { class: 'mission-shell__side' },
+          h('div', { class: 'mission-shell__explorer' },
+            explorer(getState().characterId, { size: 96, showName: false })
+          ),
+          h('div', { class: 'mission-shell__body' }, body),
+        )
+      : [
+          h('div', { style: { width: '100%' } },
+            stage(ch.scene, { alt: `${ch.title} environment` })
+          ),
 
-    // bottom scout explorer row — hidden for Chapter 3 via CSS
-    h('div', { class: 'mission-shell__scout-row' },
-      explorer(getState().characterId, { size: 96, showName: false })
-    ),
+          // bottom scout explorer row — hidden for Chapter 3 via CSS
+          h('div', { class: 'mission-shell__scout-row' },
+            explorer(getState().characterId, { size: 96, showName: false })
+          ),
 
-    body
+          body,
+        ]
   );
 
   /** Update the star chip and progress dots after progress changes. */
