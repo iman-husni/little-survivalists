@@ -2234,63 +2234,6 @@
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/* Chapter 2 hub (chapter-intro override, shared classes + extras)     */
-/* Uses the same shared layout classes as Chapters 1/3/4               */
-/* (screen--chapter-intro-compact, narrator, roadmap-stop, etc.).      */
-/* Only chapter-specific extras are defined here.                      */
-/* ------------------------------------------------------------------ */
-
-/* Scout Leader artwork as the narrator mascot */
-.ch2-hub__mascot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-}
-
-.ch2-hub__mascot-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* speaker label inside the bubble, like the narrator component's */
-.ch2-hub .bubble__speaker {
-  display: block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-c2, #2e7d32);
-  margin-bottom: 2px;
-}
-
-/* the hub flexes like the shared compact screen; keep everything above
-   the fold with the roadmap as the flexible middle */
-.ch2-hub {
-  flex: 1;
-  min-height: 0;
-}
-
-.ch2-hub .chapter-intro__roadmap {
-  flex: 1;
-  min-height: 0;
-  align-items: center;
-}
-
-.ch2-hub .chapter-intro__cta {
-  flex: none;
-}
-
-/* replay affordance on completed nodes: dotted ring instead of a pill */
-.ch2-hub .roadmap-stop--done .roadmap-stop__num {
-  box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.3);
-}
-
-.ch2-hub .roadmap-stop--done:hover .roadmap-stop__num {
-  box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.55);
-}
-
 /* ---- Chapter 2 medal modal ------------------------------------------- */
 
 .ch2-medal-modal {

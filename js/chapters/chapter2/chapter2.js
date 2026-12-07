@@ -4,24 +4,16 @@
  * Malaysian tropical campsite with tents, a safe designated campfire
  * area, picnic tables, backpacks and tropical vegetation.
  *
- * Also hosts the Chapter 2 hub override: the shared chapter-intro
- * screen stays untouched, but when it renders for chapter2 this module
- * swaps in a Chapter 2-specific hub built from the SAME shared
- * components and CSS classes as Chapters 1/3/4 (topbar, stage banner,
- * narrator bubble, learn strip, roadmap circles with dotted
- * connectors, CTA row) — plus the Chapter 2 extras: Scout Leader PNG
- * mascot, unlimited replay on every mission node, and the merit-badge
- * reward modal.
+ * Renders through the exact same shared screens as Chapters 1/3/4:
+ * the shared chapter-intro screen (topbar, stage banner, narrator
+ * bubble, learn strip, roadmap circles, CTA row, Missions quick-select
+ * pills) and the shared mission shell. Missions live in ./missions/.
  */
 
 import { registerChapter } from '/js/game/core/registry.js';
-import { h, mount } from '/js/game/core/dom.js';
-import { go, currentRoute } from '/js/game/core/router.js';
+import { h } from '/js/game/core/dom.js';
+import { go } from '/js/game/core/router.js';
 import { getState } from '/js/game/core/state.js';
-import { on, Topics } from '/js/game/core/events.js';
-import { topbar } from '/js/game/components/topbar.js';
-import { stage } from '/js/game/components/stage.js';
-import { explorer } from '/js/game/components/explorer.js';
 import { renderMission1 } from './missions/mission1-hazards.js';
 import { renderMission2 } from './missions/mission2-camping.js';
 import { renderMission3 } from './missions/mission3-firstaid.js';
@@ -90,144 +82,6 @@ registerChapter({
 });
 
 /* ------------------------------------------------------------------ */
-/* Chapter 2 hub override                                              */
-/* ------------------------------------------------------------------ */
-/* Built from the same shared components/classes the other chapters    */
-/* get from screen-chapter-intro.js, so the layout matches exactly.    */
-
-const SCOUT_LEADER_IMG = '/assets/img/chapters/chapter2/char-scout-leader.png';
-
-const HUB_INTRO =
-  'Selamat datang, Pengakap dan Pandu Puteri! Welcome to our campsite at Tapak Perkhemahan. ' +
-  'I am your Scout Leader — stay close, keep the campfire safe, and remember: a good scout ' +
-  "spots dangers before they happen. Let's make camp safe!";
-
-/* Chapter 2 merit badge (see showMedalModal) */
-const CHAPTER2_BADGE = {
-  src: '/assets/img/badges/chapter2-badge.png',
-  title: 'Safety Scout Badge',
-  description: 'Awarded for spotting campsite hazards, making safe wilderness choices, and giving first aid!',
-};
-
-function ctaState() {
-  const progress = getState().chapters.chapter2;
-  const nextIndex = progress ? progress.missions.findIndex((m) => !m) : 0;
-  const allDone = progress?.completed || nextIndex === -1;
-  return { nextIndex, allDone };
-}
-
-function ctaLabel({ nextIndex, allDone }) {
-  if (allDone) return 'See your medal 🏅';
-  return nextIndex <= 0 ? 'Start Mission 1 ▶' : 'Continue Mission ▶';
-}
-
-/** Scout Leader PNG used as the narrator mascot (kid-friendly, official art). */
-function scoutLeaderMascot() {
-  return h('img', {
-    class: 'ch2-hub__mascot-img',
-    src: SCOUT_LEADER_IMG,
-    alt: 'Scout Leader',
-    draggable: 'false',
-  });
-}
-
-function renderChapter2Hub() {
-  const { nextIndex, allDone } = ctaState();
-  const progress = getState().chapters.chapter2;
-  const chapter = {
-    id: 'chapter2',
-    title: 'Tapak Perkhemahan',
-    icon: '⛺',
-    tint: 'var(--c-c2-soft)',
-    scene: { environment: '/assets/img/chapters/chapter2/tapak-perkhemahan-safe.png' },
-  };
-
-  return h('main', {
-    class: 'screen screen--chapter-intro screen--chapter-intro-compact ch2-hub',
-    style: { '--chapter-tint': chapter.tint },
-  },
-    topbar({ title: chapter.title, backTo: 'chapters' }),
-
-    // full-width panoramic banner: clean environment art, no overlaid text
-    stage(chapter.scene, { alt: 'Tapak Perkhemahan campsite panorama' }),
-
-    h('h1', { class: 'chapter-intro__title' }, `${chapter.icon} ${chapter.title}`),
-
-    // standard mascot speech bubble with the Scout Leader art + label
-    h('div', { class: 'narrator ch2-hub__narrator' },
-      h('span', {
-      class: 'mascot ch2-hub__mascot',
-      style: { '--mascot-bg': 'var(--c-card-alt)' },
-      role: 'img',
-        'aria-label': 'Scout Leader the guide',
-      }, scoutLeaderMascot()),
-      h('div', { class: 'bubble' },
-        h('span', { class: 'bubble__tail', 'aria-hidden': 'true' }),
-        h('span', { class: 'bubble__speaker' }, 'SCOUT LEADER'),
-        HUB_INTRO
-      )
-    ),
-
-    // full-width mint-green learning pill (same class as other chapters)
-    h('div', { class: 'chapter-intro__learn' },
-      h('span', { 'aria-hidden': 'true', style: { fontSize: '22px' } }, '💡'),
-      h('span', {}, h('strong', {}, 'You will learn: '),
-        'spotting campsite hazards, making safe wilderness choices, and knowing who to ask for help.')
-    ),
-
-    // 3 circular roadmap nodes joined by the shared ••• dotted connectors;
-    // every node (done or not) launches its mission — unlimited replay
-    h('div', { class: 'chapter-intro__roadmap', role: 'list', 'aria-label': 'Missions' },
-      chapter2Missions().map((mission, i) => {
-        const done = !!progress?.missions[i];
-        const isNext = !allDone && i === nextIndex;
-        return h('button', {
-          class: [
-            'roadmap-stop',
-            done ? 'roadmap-stop--done' : '',
-            isNext ? 'roadmap-stop--next' : '',
-          ].filter(Boolean).join(' '),
-          type: 'button',
-          role: 'listitem',
-          'aria-label': `Mission ${i + 1}: ${mission.title}${done ? ' (done — tap to replay)' : ''}`,
-          title: done ? 'Replay this mission' : mission.goal,
-          onclick: () => go('mission', { chapterId: 'chapter2', missionIndex: i }),
-        },
-          h('span', { class: 'roadmap-stop__num', 'aria-hidden': 'true' },
-            done ? '✓' : String(i + 1)
-          ),
-          h('span', { class: 'roadmap-stop__title' }, mission.title),
-          h('span', { class: 'roadmap-stop__goal' }, mission.goal)
-        );
-      })
-    ),
-
-    // standard bottom row: full-body character + echo pill + big CTA
-    h('div', { class: 'chapter-intro__cta' },
-      explorer(getState().characterId, { size: 84 }),
-      h('p', { class: 'bubble bubble--echo chapter-intro__echo' }, 'What should we do?'),
-      h('button', {
-        class: 'btn btn--primary btn--big',
-        type: 'button',
-        onclick: () =>
-          allDone
-            ? showMedalModal()
-            : go('mission', { chapterId: 'chapter2', missionIndex: Math.max(nextIndex, 0) }),
-      }, ctaLabel({ nextIndex, allDone }))
-    )
-  );
-}
-
-function chapter2Missions() {
-  // mirror of the registered missions for hub labels (title + goal)
-  return [
-    { title: 'Camp Safety Detectives', goal: 'Spot and fix the 4 campsite dangers!' },
-    { title: 'Safe Camping Adventures', goal: 'React fast in 3 Scout reflex situations!' },
-    { title: 'My Safety Team', goal: 'First aid, cold ashes and secure gear — 3 checks!' },
-  ];
-}
-
-/* ------------------------------------------------------------------ */
 /* Merit badge reward modal                                            */
 /* ------------------------------------------------------------------ */
 
@@ -277,22 +131,3 @@ function showMedalModal() {
   document.body.append(modal);
 }
 
-/* ------------------------------------------------------------------ */
-/* Router wiring                                                       */
-/* ------------------------------------------------------------------ */
-
-function onScreenChanged({ route, params } = {}) {
-  if (route !== 'chapter-intro' || params?.chapterId !== 'chapter2') return;
-  if (currentRoute() !== 'chapter-intro') return;
-
-  // let the shared renderer mount first, then swap in the hub
-  requestAnimationFrame(() => {
-    if (currentRoute() !== 'chapter-intro') return;
-    const app = document.getElementById('app');
-    if (app) mount(app, renderChapter2Hub());
-  });
-}
-
-// emitted by the router on go() and on popstate, so browser back/forward
-// returning to the hub also gets the Chapter 2 version
-on(Topics.ScreenChanged, onScreenChanged);
