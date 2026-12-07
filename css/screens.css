@@ -51,8 +51,9 @@
 }
 
 .menu-art {
-  width: 700px;
-  height: 744px;
+  width: 605px;
+  height: 642px;
+  margin-left: 100px;
   max-width: 100%;
   aspect-ratio: 700 / 744;
   border-radius: 36px;
@@ -627,7 +628,10 @@
 .screen--mission {
   gap: var(--sp-3);
 }
-
+.screen--mission .stage {
+  max-width: min(100%, calc((100dvh - var(--topbar-h, 64px) - 125px) * (1376 / 768)));
+  margin: 0 auto;
+}
 /* Mission screen wrapper: holds the fixed top bar as a SIBLING of the
    .screen column (not a child). The .screen entry animation creates a
    containing block for fixed-position descendants (transform in its
