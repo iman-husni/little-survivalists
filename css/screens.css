@@ -628,6 +628,36 @@
   gap: var(--sp-3);
 }
 
+/* Mission screen wrapper: holds the fixed top bar as a SIBLING of the
+   .screen column (not a child). The .screen entry animation creates a
+   containing block for fixed-position descendants (transform in its
+   keyframes + fill-mode both), which would trap the bar's left/right
+   insets inside the 1180px max-width column and leave side gaps on
+   wide viewports. Outside that column, the bar anchors to the
+   viewport — truly edge-to-edge, matching every other screen. */
+.mission-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+}
+
+/* Full-width mission top bar guarantee: shared .topbar is fixed
+   edge-to-edge (layout.css); as a wrapper sibling it always escapes
+   content max-widths. Balanced 12px side padding keeps the back
+   button / chapter-mission title (left) and avatar / stars / sound
+   (right) aligned without a boxed-in feel. */
+.topbar--full {
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+  box-sizing: border-box;
+}
+
 /* Single title row: the mission title with inline progress dots.
    Chapter/mission context lives in the top bar — no duplicate header. */
 .mission-shell__head {

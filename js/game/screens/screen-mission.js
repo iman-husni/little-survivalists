@@ -13,7 +13,7 @@
  */
 
 import { h } from '/js/game/core/dom.js';
-import { go, refresh } from '/js/game/core/router.js';
+import { go } from '/js/game/core/router.js';
 import { getChapter } from '/js/game/core/registry.js';
 import { getState, completeMission, getChapterProgress } from '/js/game/core/state.js';
 import { stage } from '/js/game/components/stage.js';
@@ -85,15 +85,6 @@ export function renderMission({ chapterId, missionIndex } = {}) {
   const screen = h('main', {
     class: `screen screen--mission ${isChapter3 ? 'screen--mission--no-scout' : ''}`.trim(),
   },
-    // flat full-width top bar: all context (back + chapter · mission N/3)
-    // and status (avatar + stars) live here — one header, no duplicates
-    topbar({
-      title: `${ch.icon} ${ch.title} · Mission ${index + 1}/${missionCount}`,
-      backTo: 'chapter-intro',
-      backParams: { chapterId: ch.id },
-      className: 'topbar--full',
-    }),
-
     // single title row: mission title + inline progress dots
     h('header', { class: 'mission-shell__head' },
       h('h1', { class: 'mission-shell__title' }, missionTitle),
@@ -132,22 +123,41 @@ export function renderMission({ chapterId, missionIndex } = {}) {
   /** Update the star chip and progress dots after progress changes. */
   function refreshShellChrome() {
     const fresh = getChapterProgress(ch.id);
-    const starEl = screen.querySelector('.chip--star__value');
+    const starEl = wrapper.querySelector('.chip--star__value');
     if (starEl) starEl.textContent = String(getState().stars);
-    screen.querySelectorAll('.mission-dots li').forEach((li, i) => {
+    wrapper.querySelectorAll('.mission-dots li').forEach((li, i) => {
       li.className = fresh?.missions[i]
         ? 'is-done'
         : i === index ? 'is-current' : '';
     });
   }
 
-  return screen;
+  // The top bar renders OUTSIDE the .screen column: .screen's entry
+  // animation creates a containing block for fixed-position children
+  // (transform in keyframes + fill-mode both), which would otherwise
+  // trap the bar's left/right insets inside the 1180px max-width
+  // column and leave side gaps on wide viewports. As a sibling it
+  // anchors to the viewport, truly edge-to-edge on every screen.
+  const wrapper = h('div', { class: 'mission-screen' },
+    topbar({
+      title: `${ch.icon} ${ch.title} · Mission ${index + 1}/${missionCount}`,
+      backTo: 'chapter-intro',
+      backParams: { chapterId: ch.id },
+      className: 'topbar--full',
+    }),
+    screen,
+  );
+
+  return wrapper;
 
   function fallbackScreen() {
-    return h('main', { class: 'screen screen--mission' },
+    // same sibling structure: topbar outside the animated .screen column
+    return h('div', { class: 'mission-screen' },
       topbar({ title: 'Mission', backTo: 'chapters', className: 'topbar--full' }),
-      h('p', {}, 'Oops! Let\'s pick another one!'),
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => go('chapters') }, 'Back to the map')
+      h('main', { class: 'screen screen--mission' },
+        h('p', {}, 'Oops! Let\'s pick another one!'),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => go('chapters') }, 'Back to the map')
+      )
     );
   }
 }
