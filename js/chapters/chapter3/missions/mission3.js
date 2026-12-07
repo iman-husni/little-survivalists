@@ -68,7 +68,8 @@ const ANIMALS = [
   {
     id: 'tapir', name: 'Malayan Tapir', image: '/assets/img/hutan-rimba/tapir-m3.png',
     group: 'Herbivore',
-    pos: { left: '17%', top: '46%' },
+    // raised so name/diet badges and pips clear the bottom tray
+    pos: { left: '17%', top: '41%' },
     intro: 'This is the Malayan Tapir! It only eats plants — pick its plant foods!',
     foods: [
       { id: 'jungle-leaves', icon: '🌿', label: 'Jungle Leaves' },
@@ -80,8 +81,8 @@ const ANIMALS = [
   {
     id: 'tiger', name: 'Malayan Tiger', image: '/assets/img/hutan-rimba/harimau-m3.png',
     group: 'Carnivore',
-    // raised so the tiger stands clear of the bottom food tray
-    pos: { left: '50%', top: '40%' },
+    // raised so name/diet badges and pips clear the bottom tray
+    pos: { left: '50%', top: '36%' },
     intro: 'This is the Malayan Tiger! It hunts for its food — it needs meat!',
     foods: [
       { id: 'raw-meat', icon: '🥩', label: 'Raw Meat' },
@@ -92,7 +93,8 @@ const ANIMALS = [
   {
     id: 'sunbear', name: 'Malayan Sun Bear', image: '/assets/img/hutan-rimba/sunbear-m3.png',
     group: 'Omnivore',
-    pos: { left: '82%', top: '46%' },
+    // raised highest: its tall sprite + badges must clear the bottom tray
+    pos: { left: '82%', top: '35%' },
     intro: 'This is the Malayan Sun Bear! It eats plants AND animals — sweet honey please!',
     foods: [
       { id: 'wild-honey', icon: '🍯', label: 'Wild Honey' },
