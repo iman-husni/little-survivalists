@@ -7,10 +7,12 @@
  * (brush vs waterfall) is always the fixed finale leading to the
  * waterfall.
  *
- * Scout tools & feedback:
- *   - 🔭 Scout Binoculars toggle (bottom center): moving the pointer
- *     over the scene shows a dual-circle lens overlay with a 1.45x
- *     zoomed view; hovering a path reveals a scout clue pill.
+ * The base scene is the misty trail-path artwork — hazards and clue
+ * details are hidden at 1x view. The 🔭 Scout Binoculars lens reveals
+ * the ACTIVE fork artwork (with its clue markers) zoomed 2x inside the
+ * circular lens mask, so the player must scout to spot the dangers.
+ *
+ * Other scout tools & feedback:
  *   - Correct choice: sparkle transition (SFX + zoom + golden
  *     particles) cross-fades into the next fork.
  *   - Wrong choice: red warning vignette + banner shake + SFX error.
@@ -22,6 +24,9 @@ import { SFX } from '/js/game/sfx.js';
 import { getState } from '/js/game/core/state.js';
 import { explorer } from '/js/game/components/explorer.js';
 import { whenAttached, attachScene, sceneSpeech, say, wiggle, completionModal, storyIntro } from './scene.js';
+
+/** Misty base trail — the fork details hide in the haze at 1x. */
+const BASE_TRAIL_URL = '/assets/img/hutan-rimba/trail-path.jpg';
 
 /** The first four encounters get shuffled each playthrough. */
 const EARLY_FORKS = [
@@ -106,11 +111,13 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
   const root = h('div', { class: 'hr-body' });
 
   whenAttached(root, () => {
-    const scene = attachScene(root, FORKS[0].url);
+    // the base scene is the misty trail; the ACTIVE fork image is only
+    // revealed inside the binocular lens (see onBinoMove)
+    const scene = attachScene(root, BASE_TRAIL_URL);
     if (!scene) return;
     const { frame, overlay } = scene;
 
-    const speech = sceneSpeech('Tap the LEFT or RIGHT path to follow the trail! 🧭');
+    const speech = sceneSpeech('The trail is misty ahead — use your Scout Binoculars to inspect both paths! 🔭');
     overlay.append(speech);
 
     // trail progress dots live INSIDE the speech banner (below the
@@ -130,6 +137,8 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       speech.append(dots);
       renderDots();
       overlay.append(scout);
+      // opening hint: the misty paths hide their dangers — scout first!
+      say(speech, 'The trail is misty ahead — use your Scout Binoculars to inspect both paths! 🔭');
     }
 
     // pre-mission storybook intro over a dimmed backdrop
@@ -170,15 +179,16 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
 
     /* --- 🔭 Scout Binoculars ------------------------------------- */
 
-    // dual-circle lens overlay: darkened vignette outside, zoomed
-    // view inside the lenses. The scout clue pill lives OUTSIDE the
-    // overflow:hidden lens mask (as a sibling) so it is never clipped.
-    // The whole overlay is pointer-events: none so the bottom
-    // controls stay clickable while scouting.
+    // dual-circle lens overlay: darkened vignette outside, the ACTIVE
+    // fork artwork revealed at 2x inside the lenses (the misty base
+    // scene keeps the hazards hidden until scouted). The scout clue
+    // pill lives OUTSIDE the overflow:hidden lens mask (as a sibling)
+    // so it is never clipped. The whole overlay is pointer-events:
+    // none so the bottom controls stay clickable while scouting.
     const LENS_W = 340;
     const LENS_H = 190;
     const LENS_RADIUS = LENS_H / 2;
-    const ZOOM = 1.45;
+    const ZOOM = 2;
 
     const clue = h('p', { class: 'hr-bino__clue', 'aria-hidden': 'true' });
     const lens = h('div', { class: 'hr-bino', 'aria-hidden': 'true' },
@@ -240,10 +250,11 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       clue.style.left = `${relX}px`;
       clue.style.top = `${relY}px`;
 
-      // the zoomed layer is sized 1.45x the scene and offset so the
-      // point under the cursor stays centred in the lens
+      // the zoomed layer shows the ACTIVE fork artwork at 2x — the
+      // hazards/clue markers are hidden in the mist of the 1x base
+      // scene and only visible through the lens
       const zoom = lens.querySelector('.hr-bino__zoom');
-      zoom.style.backgroundImage = frame.style.backgroundImage;
+      zoom.style.backgroundImage = `url("${FORKS[fork].url}")`;
       zoom.style.backgroundSize = `${rect.width * ZOOM}px ${rect.height * ZOOM}px`;
       zoom.style.backgroundPosition = `${-(relX * ZOOM - LENS_RADIUS)}px ${-(relY * ZOOM - LENS_RADIUS)}px`;
 
@@ -275,7 +286,9 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
         say(speech, f.safeLine);
         fork += 1;
         if (fork < FORKS.length) {
-          travelTo(FORKS[fork].url, renderDots);
+          // base stays the misty trail; the new fork is revealed via
+          // the lens (FORKS[fork].url) on the next scouting pass
+          travelTo(BASE_TRAIL_URL, renderDots);
         } else {
           done = true;
           say(speech, 'You reached the waterfall! Jungle Navigator Star! ⭐');
@@ -298,7 +311,10 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       }
     }
 
-    /** Sparkle + zoom transition into the next scene. */
+    /** Sparkle + zoom transition into the next encounter. The base
+     *  scene stays the misty trail — only the lens-revealed fork
+     *  image (FORKS[fork].url) changes; the waterfall finale swaps
+     *  the base outright. */
     function travelTo(url, after) {
       SFX.playSparkleTransition();
       // zoom the current background while sparkles rain, then swap

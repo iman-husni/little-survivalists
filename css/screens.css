@@ -1593,9 +1593,10 @@
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* the 1.45x zoomed view of the scene inside the lens; background-size
-   and background-position are set from JS so the zoomed image shows
-   the exact spot under the cursor */
+/* the 2x zoomed view inside the lens — the ACTIVE fork artwork (with
+   its hazard/clue markers) hidden in the mist of the 1x base scene;
+   background-size and background-position are set from JS so the
+   zoomed image shows the exact spot under the cursor */
 .hr-bino__zoom {
   position: absolute;
   inset: 0;
@@ -1638,21 +1639,22 @@
   pointer-events: none;
 }
 
-/* the player's scout stands at the fork above the control bar,
-   facing the two paths; fades out for first-person binocular view */
+/* the player's scout stands prominently by the wooden signpost above
+   the control bar (~1.45x larger), facing the two paths; fades out
+   for first-person binocular view */
 .hr-scout {
   position: absolute;
   left: 50%;
   bottom: 90px;
   transform: translateX(-50%);
-  width: 100px;
+  width: 145px;
   pointer-events: none;
   z-index: 8;
   filter: drop-shadow(0 6px 10px rgba(7, 59, 76, 0.35));
   transition: opacity 180ms ease;
 }
 
-.hr-scout .explorer__image--free { width: 100px; }
+.hr-scout .explorer__image--free { width: 145px; }
 
 .hr-scout.is-hidden { opacity: 0; }
 
@@ -2479,6 +2481,112 @@
 }
 
 .hr-pip.is-full { color: var(--c-green-deep); }
+
+/* ============ Mission 3 · Phase 1: Photo Hunt ============ */
+
+/* invisible clickable hotspot over a hidden animal — center-anchored
+   (translate -50%, -50%) so left/top land on the animal itself.
+   Completely invisible at rest; a soft golden ring appears on hover
+   so kids can find the targets. All hotspots are active at once. */
+.hr-photo-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  border-radius: 50%;
+  z-index: 10;
+}
+
+.hr-photo-hotspot:hover {
+  box-shadow: 0 0 0 4px rgba(255, 244, 179, 0.65);
+  background: rgba(255, 244, 179, 0.12);
+}
+
+.hr-photo-hotspot:focus-visible {
+  outline: 4px solid var(--c-yellow);
+  outline-offset: 2px;
+}
+
+/* camera counter chip pinned to the top-right of the scene */
+.hr-photo-tracker {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  z-index: 12;
+  padding: 6px 16px;
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  border: 3px solid var(--c-c3);
+  box-shadow: var(--sh-card);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  color: var(--c-text-title);
+  animation: feedback-pop 380ms var(--ease-bounce) both;
+}
+
+/* white camera flash across the whole scene */
+.hr-camera-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: #fff;
+  pointer-events: none;
+  animation: camera-flash 360ms ease-out forwards;
+}
+
+@keyframes camera-flash {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 300x300 Polaroid photo modal over a dimmed backdrop */
+.hr-polaroid-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 35, 22, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.hr-polaroid-modal__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 300px;
+  padding: 14px 14px 18px;
+  background: var(--c-card);
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  transform: rotate(-2deg);
+  animation: feedback-pop 380ms var(--ease-bounce) both;
+}
+
+.hr-polaroid-modal__photo {
+  width: 272px;
+  height: 272px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #eee;
+  user-select: none;
+}
+
+.hr-polaroid-modal__caption {
+  margin: 0;
+  font-family: 'Comic Sans MS', 'Segoe Print', var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--c-ink-soft);
+  text-align: center;
+}
 
 /* tray foods get a glowing ring when tap-selected */
 .hr-tray .hr-food.is-picked .hr-food__icon {

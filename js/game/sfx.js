@@ -163,6 +163,14 @@ export const SFX = {
     });
   },
 
+  /** Camera shutter click — photo hunt snapshots. */
+  playCamera() {
+    // quick mechanical double-click: high blip + low snap
+    tone(1400, 0, 0.03, { type: 'square', gain: 0.1 });
+    tone(700, 0.04, 0.05, { type: 'square', gain: 0.12 });
+    tone(300, 0.08, 0.06, { type: 'triangle', gain: 0.1 });
+  },
+
   /** True when sounds are muted. */
   isMuted() {
     return muted;

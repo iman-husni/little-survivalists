@@ -2,21 +2,26 @@
  * mission3.js — Chapter 3 · Mission 3: "Who Lives in Hutan Rimba?"
  * Reward: Wildlife Discovery Star
  *
- * The waterfall clearing scene with three real wildlife sprites:
- *   - Malayan Tapir    (tapir-m3.png)    Herbivore
- *   - Malayan Tiger    (harimau-m3.png)  Carnivore
- *   - Malayan Sun Bear (sunbear-m3.png)  Omnivore
+ * Three phases:
  *
+ * Phase 1 — Photo Hunt: the waterfall-animals scene hides 3 clickable
+ * hotspots (Tiger, Tapir, Sun Bear). Each tap fires the camera
+ * shutter, flashes the screen, and reveals a 300x300 Polaroid photo.
+ * The 📸 0/3 tracker counts the finds; after the third photo the
+ * hunt UI clears and the scene swaps to the feeding clearing.
+ *
+ * Phase 2 — Feeding: the waterfall clearing scene with three real
+ * wildlife sprites (tapir-m3.png / harimau-m3.png / sunbear-m3.png).
  * Each animal needs 2 foods. The tray spawns 6 randomized food items
  * (2 drawn per animal from their diet pools, shuffled). Feeding works
  * BOTH by drag-and-drop onto a sprite and by tap-to-select (glowing
  * ring) then tap-the-animal. Two slot pips under each animal's name
  * show its feeding progress (○ ○ → ✅ ✅).
  *
- * Once all three animals are fed, a Wildlife Diet Quiz overlay asks
- * 3 easy questions with 2 big answer buttons each; wrong answers get
- * a gentle retry. Completing the quiz triggers the fanfare and the
- * mission completion modal.
+ * Phase 3 — Wildlife Diet Quiz: 3 easy questions with 2 big answer
+ * buttons each (shuffled); wrong answers get a gentle retry.
+ * Completing the quiz triggers the fanfare and the mission
+ * completion modal.
  */
 
 import { h } from '/js/game/core/dom.js';
@@ -24,7 +29,40 @@ import { emit, Topics } from '/js/game/core/events.js';
 import { SFX } from '/js/game/sfx.js';
 import { whenAttached, attachScene, sceneSpeech, say, wiggle, makeDraggable, completionModal, storyIntro } from './scene.js';
 
+/** Phase 1: photo hunt scene with the animals hidden in the foliage. */
+const HUNT_SCENE_URL = '/assets/img/hutan-rimba/waterfall-animals.jpg';
+/** Phase 2+: the feeding clearing. */
 const SCENE_URL = '/assets/img/hutan-rimba/hutan-waterfall-empty.jpg';
+
+/**
+ * Phase 1 hotspots over the hunt scene (percent coordinates, center-
+ * anchored via translate(-50%, -50%) so the left/top values land on
+ * each animal's actual position in waterfall-animals.jpg). All 3 are
+ * active simultaneously — any order works.
+ */
+const PHOTO_SPOTS = [
+  {
+    id: 'tiger', name: 'Malayan Tiger',
+    // left-center, behind the orange plants
+    pos: { left: '49%', top: '45%', width: '15%', height: '18%' },
+    photo: '/assets/img/hutan-rimba/polaroid-harimau.jpg',
+    line: 'A Malayan Tiger spotted by the rocks — what a photo! 🐯',
+  },
+  {
+    id: 'sunbear', name: 'Malayan Sun Bear',
+    // upper-right, on the mossy rocks
+    pos: { left: '85%', top: '39%', width: '12%', height: '18%' },
+    photo: '/assets/img/hutan-rimba/polaroid-sunbear.jpg',
+    line: 'A Malayan Sun Bear climbing for honey — got it! 🐻',
+  },
+  {
+    id: 'tapir', name: 'Malayan Tapir',
+    // lower-right, wading in the pool
+    pos: { left: '77%', top: '64%', width: '17%', height: '18%' },
+    photo: '/assets/img/hutan-rimba/polaroid-tapir.jpg',
+    line: 'A Malayan Tapir nosing through the ferns — snap! 🦛',
+  },
+];
 
 const ANIMALS = [
   {
@@ -119,27 +157,125 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
   const root = h('div', { class: 'hr-body' });
 
   whenAttached(root, () => {
-    const scene = attachScene(root, SCENE_URL);
+    // PHASE 1 (Photo Hunt) scene: the animals hide in the waterfall
+    // foliage; the scene swaps to the feeding clearing once all 3
+    // photos are taken
+    const scene = attachScene(root, HUNT_SCENE_URL);
     if (!scene) return;
-    const { overlay } = scene;
+    const { frame, overlay } = scene;
 
-    const speech = sceneSpeech('Tap a food, then tap the animal that eats it! 🐾');
+    const speech = sceneSpeech('Look closely — can you spot the 3 hidden animals? 📸');
 
     const animalForZone = new Map();
     const pipsFor = new Map();
 
-    // pre-mission storybook intro over a dimmed backdrop; the animals
-    // and tray appear only once the mission starts
+    // pre-mission storybook intro over a dimmed backdrop; the hunt
+    // UI appears only once the mission starts
     overlay.append(storyIntro({
       missionTitle: 'Who Lives in Hutan Rimba?',
-      story: 'You reached the waterfall clearing! Three rare Malayan rainforest animals are hungry after exploring. Feed each animal two of its favorite foods, then test your ranger knowledge!',
-      onStart: () => {
-        overlay.append(speech);
-        for (const node of gameplayNodes) overlay.append(node);
-      },
+      story: 'You reached the waterfall clearing! Three rare Malayan rainforest animals are hiding in the greenery. Photograph all three with your ranger camera, then feed each animal two of its favorite foods, and test your ranger knowledge!',
+      onStart: startPhotoHunt,
     }));
 
-    // gameplay nodes (animals + tray) held back until Start Mission
+    /* --- PHASE 1: Photo Hunt --------------------------------------- */
+
+    let photosTaken = 0;
+    const huntNodes = []; // removed once the hunt ends
+
+    function startPhotoHunt() {
+      // camera tracker chip: 📸 0/3
+      const tracker = h('span', {
+        class: 'hr-photo-tracker',
+        role: 'status',
+        'aria-label': 'Photos taken',
+      }, '📸 0/3');
+      huntNodes.push(tracker);
+
+      overlay.append(speech, tracker);
+
+      for (const spot of PHOTO_SPOTS) {
+        const hotspot = h('button', {
+          class: 'hr-photo-hotspot',
+          style: {
+            left: spot.pos.left,
+            top: spot.pos.top,
+            width: spot.pos.width,
+            height: spot.pos.height,
+          },
+          'aria-label': `Photograph the ${spot.name}`,
+          onclick: () => {
+            emit(Topics.MissionStarted, { chapterId, missionIndex });
+            emit(Topics.FeedbackGiven, { chapterId, missionIndex, correct: true });
+
+            // shutter + white flash
+            SFX.playCamera?.() ?? SFX.playPop();
+            cameraFlash();
+            hotspot.remove(); // each animal is photographed once
+
+            photosTaken += 1;
+            tracker.replaceChildren(`📸 ${photosTaken}/3`);
+            say(speech, spot.line);
+
+            // Polaroid reveal; the 3rd photo ends the hunt phase
+            openPolaroid(spot, photosTaken === PHOTO_SPOTS.length);
+          },
+        });
+        huntNodes.push(hotspot);
+        overlay.append(hotspot);
+      }
+    }
+
+    /** White camera flash across the whole scene. */
+    function cameraFlash() {
+      const flash = h('div', { class: 'hr-camera-flash', 'aria-hidden': 'true' });
+      overlay.append(flash);
+      setTimeout(() => flash.remove(), 360);
+    }
+
+    /**
+     * 300x300 Polaroid photo modal with a dismiss button —
+     * "Keep Exploring", or "Feed Animals" on the last photo.
+     */
+    function openPolaroid(spot, isLast) {
+      const modal = h('div', { class: 'hr-polaroid-modal', role: 'dialog', 'aria-label': `${spot.name} photo` },
+        h('div', { class: 'hr-polaroid-modal__card' },
+          h('img', {
+            class: 'hr-polaroid-modal__photo',
+            src: spot.photo,
+            alt: `${spot.name} in the rainforest`,
+            draggable: 'false',
+          }),
+          h('p', { class: 'hr-polaroid-modal__caption' }, spot.name),
+          h('button', {
+            class: 'btn btn--primary btn--big',
+            onclick: () => {
+              SFX.playPop();
+              modal.remove();
+              if (isLast) endPhotoHunt();
+            },
+          }, isLast ? 'Feed Animals 🐾' : 'Keep Exploring 🔍')
+        )
+      );
+      overlay.append(modal);
+    }
+
+    /** Photo hunt complete: swap to the feeding clearing scene. */
+    function endPhotoHunt() {
+      // remove the hunt UI (hotspots already removed; tracker + speech)
+      huntNodes.forEach((n) => n.remove());
+
+      // swap the scene background to the feeding clearing
+      frame.style.backgroundImage = `url("${SCENE_URL}")`;
+      frame.classList.add('is-traveling');
+      setTimeout(() => frame.classList.remove('is-traveling'), 900);
+
+      say(speech, 'All three friends photographed! Now feed each animal two of its favourite foods! 🐾');
+
+      // reveal the feeding gameplay
+      for (const node of gameplayNodes) overlay.append(node);
+    }
+
+    // gameplay nodes (animals + tray) held back until the hunt ends
     const gameplayNodes = [];
 
     // animal sprites: tappable info + drag drop-targets with generous
