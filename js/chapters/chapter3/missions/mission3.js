@@ -183,6 +183,9 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
     const huntNodes = []; // removed once the hunt ends
 
     function startPhotoHunt() {
+      // camera cursor over the whole scene while hunting
+      overlay.classList.add('is-photo-hunt');
+
       // camera tracker chip: 📸 0/3
       const tracker = h('span', {
         class: 'hr-photo-tracker',
@@ -263,6 +266,8 @@ export function mission3({ chapterId, missionIndex, onComplete }) {
     function endPhotoHunt() {
       // remove the hunt UI (hotspots already removed; tracker + speech)
       huntNodes.forEach((n) => n.remove());
+      // back to the normal pointer for the feeding phase
+      overlay.classList.remove('is-photo-hunt');
 
       // swap the scene background to the feeding clearing
       frame.style.backgroundImage = `url("${SCENE_URL}")`;

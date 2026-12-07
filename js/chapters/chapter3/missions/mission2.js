@@ -185,8 +185,10 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     // pill lives OUTSIDE the overflow:hidden lens mask (as a sibling)
     // so it is never clipped. The whole overlay is pointer-events:
     // none so the bottom controls stay clickable while scouting.
-    const LENS_W = 340;
-    const LENS_H = 190;
+    // lens dimensions mirror the CSS .hr-bino__lens box so the zoom
+    // centering math stays exact
+    const LENS_W = 440;
+    const LENS_H = 245;
     const LENS_RADIUS = LENS_H / 2;
     const ZOOM = 2;
 
@@ -207,6 +209,8 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
       binoBtn.textContent = on ? '✕ Exit Binoculars' : '🔭 Scout Binoculars';
       binoBtn.classList.toggle('is-active', on);
       SFX.playPop();
+      // the attention pulse stops once the button has been used
+      binoBtn.classList.remove('is-attention');
       // first-person view: the scout fades out while scouting
       scout.classList.toggle('is-hidden', on);
       if (on) {
@@ -219,7 +223,7 @@ export function mission2({ chapterId, missionIndex, onComplete }) {
     }
 
     const binoBtn = h('button', {
-      class: 'btn hr-bino-toggle',
+      class: 'btn hr-bino-toggle is-attention',
       'aria-label': 'Toggle scout binoculars',
       'aria-pressed': 'false',
       title: 'Scout Binoculars',

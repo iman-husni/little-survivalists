@@ -12,6 +12,7 @@ import { h } from '/js/game/core/dom.js';
 import { go, refresh } from '/js/game/core/router.js';
 import { getChapter } from '/js/game/core/registry.js';
 import { getChapterProgress } from '/js/game/core/state.js';
+import { confetti } from '/js/game/components/feedback.js';
 import { SFX } from '/js/game/sfx.js';
 
 /**
@@ -170,6 +171,10 @@ export function completionModal({ starLabel, title, story, nextTeaser, chapterId
   );
   // auto-dismiss the toast like the shared toast component
   setTimeout(() => starToast.remove(), 3200);
+
+  // celebration confetti burst — the same shared helper Chapters 1 & 2
+  // fire on mission completion (feedback.js confetti)
+  confetti(60);
 
   return h('div', { class: 'hr-full-complete' },
     h('div', { class: 'hr-full-complete__card', role: 'dialog', 'aria-label': 'Mission complete' },
