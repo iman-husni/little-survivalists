@@ -1811,11 +1811,12 @@
 }
 
 /* animal sprite drop-targets: transparent PNGs on the clearing.
-   Prominently sized (~40% larger) so they're easy to tap and drop
-   food onto, while sitting above the bottom food tray. */
+   Comfortably sized for tapping and dropping food onto, but compact
+   enough that each sprite's name badge, diet tag and feeding pips
+   clear the bottom Foods tray. */
 .hr-animal__sprite {
   display: block;
-  width: clamp(155px, 34%, 270px);
+  width: clamp(130px, 28%, 225px);
   height: auto;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
 }
@@ -1997,30 +1998,39 @@
 .hr-card__food { margin: 0; font-size: var(--fs-sm); color: var(--c-text-body); }
 
 /* 1-sentence eco-fact pill, centered horizontally directly below the
-   top parrot banner so it never covers rubbish items or drifts right */
+   top parrot banner so it never covers rubbish items or drifts right.
+   Compact type + padding and a tight max-width so the text wraps onto
+   extra lines instead of overflowing the stage frame's right edge. */
 .hr-pop {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   top: 104px;
   width: max-content;
-  max-width: 84%;
+  max-width: min(560px, 72%);
   text-align: center;
   z-index: 25;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-1) var(--sp-3);
   border-radius: var(--r-xl);
   background: rgba(255, 253, 247, 0.96);
-  border: 4px solid var(--c-green);
-  box-shadow: var(--sh-pop);
+  border: 3px solid var(--c-green);
+  box-shadow: var(--sh-card);
   animation: feedback-pop 380ms var(--ease-bounce) both;
   pointer-events: none;
 }
 
-.hr-pop__emoji { font-size: 34px; line-height: 1; }
-.hr-pop__text { margin: 0; font-family: var(--font-display); font-weight: 700; color: var(--c-text-title); }
+.hr-pop__emoji { font-size: 24px; line-height: 1; }
+.hr-pop__text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: var(--c-text-title);
+}
 
 /* scene motion: gentle zoom pulse on landmark change */
 .stage__frame.is-moving {
