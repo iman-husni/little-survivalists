@@ -60,10 +60,24 @@ export function renderChapters() {
     (ch) => progress[ch.id]?.unlocked && !progress[ch.id]?.completed
   )?.id ?? null;
 
+  // all four badges earned → the golden trophy shortcut to the
+  // Grand Scout Graduation certificate is available
+  const allBadgesEarned = chapters.every((ch) => progress[ch.id]?.completed);
+
   return h('main', { class: 'screen screen--chapters' },
     topbar({ title: 'Adventure Map', backTo: 'menu' }),
 
     h('h1', { class: 'map-select__heading' }, 'Where shall we go?'),
+
+    // golden trophy button: grand finale certificate (all 4 badges only)
+    allBadgesEarned
+      ? h('button', {
+          class: 'graduation-trophy',
+          title: 'Grand Scout Graduation — view your certificate!',
+          'aria-label': 'Grand Scout Graduation — view your certificate',
+          onclick: () => go('graduation'),
+        }, '🏆')
+      : null,
 
     h('div', { class: 'world-map map-select' },
       h('div', {

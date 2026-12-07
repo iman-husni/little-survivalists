@@ -30,6 +30,7 @@ import { renderChapterIntro } from '/js/game/screens/screen-chapter-intro.js';
 import { renderMission } from '/js/game/screens/screen-mission.js';
 import { renderChapterComplete } from '/js/game/screens/screen-chapter-complete.js';
 import { renderMapIntro } from '/js/game/screens/screen-map-intro.js';
+import { renderGraduation } from '/js/game/screens/screen-graduation.js';
 
 registerRoute('menu', renderMenu);
 registerRoute('character', renderCharacter);
@@ -38,6 +39,7 @@ registerRoute('chapters', renderChapters);
 registerRoute('chapter-intro', renderChapterIntro);
 registerRoute('mission', renderMission);
 registerRoute('chapter-complete', renderChapterComplete);
+registerRoute('graduation', renderGraduation);
 
 /* ---- global behaviours ---- */
 

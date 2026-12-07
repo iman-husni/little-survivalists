@@ -2955,3 +2955,375 @@
     gap: 20px;
   }
 }
+/* ============================================================
+   Grand Scout Graduation & Official Certificate
+   (Ch1 design tokens: cream card #FFFCF3/#FFFDF7, forest green
+   #2D5A3C borders/pills, gold #F6C85F accents, Fredoka display)
+   ============================================================ */
+
+/* golden trophy shortcut on the Adventure Map (all 4 badges only) */
+.graduation-trophy {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--sp-3));
+  right: var(--sp-4);
+  z-index: 30;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #DDA42E;
+  background: linear-gradient(180deg, #FFE9A8, #F6C85F);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #DDA42E, 0 0 18px 6px rgba(246, 200, 95, 0.55);
+  animation: graduation-trophy-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes graduation-trophy-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* screen frame: fits under the fixed topbar, zero scroll */
+.screen--graduation {
+  max-width: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding-top: calc(var(--topbar-h) + var(--sp-3));
+  padding-bottom: var(--sp-3);
+  justify-content: flex-start;
+}
+
+.graduation__layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+}
+
+/* ---- ceremonial certificate card ---- */
+
+.graduation__certificate {
+  position: relative;
+  width: min(760px, 94vw);
+  background: #FFFDF7;
+  border: 4px solid #2D5A3C;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgb(52 68 59 / 22%);
+  padding: 10px; /* frame matting */
+}
+
+.graduation__cert-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px 26px;
+  border: 2px dashed rgba(45, 90, 60, 0.45);
+  border-radius: 14px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.graduation__cert-kicker {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: #DDA42E;
+}
+
+.graduation__cert-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-2xl);
+  color: #2D5A3C;
+}
+
+.graduation__cert-line {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--muted, #526452);
+}
+
+/* avatar + name row */
+.graduation__scout {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  justify-content: center;
+  text-align: left;
+}
+
+.graduation__scout-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 46ch;
+}
+
+.graduation__scout-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: #34443B;
+}
+
+/* stars + completion date pills */
+.graduation__cert-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.graduation__stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #F6C85F;
+  border: 2px solid #DDA42E;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #34443B;
+}
+
+/* four earned chapter medals on a horizontal ribbon */
+.graduation__ribbon {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 8px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FFF8E9, #FFEFCC);
+  border: 2px solid rgba(221, 164, 46, 0.5);
+}
+
+.graduation__medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 118px;
+}
+
+.graduation__medal-img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(255, 179, 0, 0.45));
+}
+
+.graduation__medal-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  color: #2D5A3C;
+}
+
+/* survival skills strip */
+.graduation__skills {
+  width: 100%;
+}
+
+.graduation__skills-label {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #2D5A3C;
+}
+
+.graduation__skill-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.graduation__skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #FFF4D9;
+  border: 2px solid rgba(45, 90, 60, 0.3);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #34443B;
+}
+
+/* ---- animated official stamp (bottom-right) ---- */
+
+.graduation__stamp {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  width: 132px;
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: graduation-stamp-spring 700ms var(--ease-bounce) 600ms both;
+  transform-origin: center;
+}
+
+.graduation__stamp-ring {
+  position: absolute;
+  inset: 0;
+  border: 5px solid rgba(45, 90, 60, 0.75);
+  border-radius: 50%;
+  background: rgba(45, 90, 60, 0.08);
+}
+
+.graduation__stamp-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #2D5A3C;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+}
+
+.graduation__stamp-text strong { font-size: 0.9rem; letter-spacing: 0.04em; }
+.graduation__stamp-text span { font-size: 0.62rem; letter-spacing: 0.12em; }
+
+@keyframes graduation-stamp-spring {
+  0% { transform: scale(2.4) rotate(14deg); opacity: 0; }
+  55% { transform: scale(0.9) rotate(-3deg); opacity: 1; }
+  75% { transform: scale(1.06) rotate(1deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* ---- action buttons row ---- */
+
+.graduation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* forest-green 3D pill buttons (Ch1 geometry, forest tokens) */
+.screen--graduation .btn--primary {
+  background: #2D5A3C;
+  border: 2px solid #1E4029;
+  color: #FFFCF3;
+  font-family: var(--font-display);
+  font-weight: 700;
+  box-shadow: 0 3px 0 #1E4029;
+}
+
+.screen--graduation .btn--primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #1E4029;
+}
+
+.screen--graduation .btn--primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #1E4029;
+}
+
+.screen--graduation .btn--secondary {
+  background: #FFFDF7;
+  border: 2px solid rgba(45, 90, 60, 0.4);
+  color: #34443B;
+  font-family: var(--font-display);
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(45, 90, 60, 0.25);
+}
+
+/* ---- reset confirmation modal ---- */
+
+.graduation__confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.graduation__confirm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 90vw);
+  padding: 22px 26px;
+  border-radius: 20px;
+  background: #FFFDF7;
+  border: 4px solid #F6C85F;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+
+.graduation__confirm-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #2D5A3C;
+}
+
+.graduation__confirm-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #526452;
+}
+
+.graduation__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ---- print: ONLY the certificate card, one clean page ---- */
+
+@media print {
+  body * { visibility: hidden; }
+  .graduation__certificate, .graduation__certificate * { visibility: visible; }
+  .graduation__certificate {
+    position: fixed;
+    inset: 0 auto auto 50%;
+    transform: translateX(-50%);
+    top: 12mm;
+    width: 180mm;
+    max-height: none;
+    box-shadow: none;
+  }
+  .graduation__cert-inner { overflow: visible; }
+  .topbar, .graduation__actions, .graduation-trophy { display: none !important; }
+  @page { size: A4 landscape; margin: 8mm; }
+}
+
+/* small screens: keep the certificate above the fold */
+@media (max-width: 720px) {
+  .graduation__scout { flex-direction: column; text-align: center; }
+  .graduation__stamp { width: 104px; height: 104px; right: 8px; bottom: 8px; }
+  .graduation__stamp-text strong { font-size: 0.72rem; }
+}

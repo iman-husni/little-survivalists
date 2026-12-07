@@ -192,14 +192,21 @@ export function renderChapterComplete({ chapterId } = {}) {
                   go('chapters');
                 },
               }, `Next: ${nextChapter.title} ${nextChapter.icon} ▶`)
-            : h('button', {
-                class: 'btn btn--primary btn--big',
-                onclick: () => {
-                  toast('You finished them all! 🏆');
-                  confetti(120);
-                  setTimeout(() => go('chapters'), 900);
-                },
-              }, 'You finished them all! 🏆'),
+            : allDone || earnedMaster
+              ? h('button', {
+                  class: 'btn btn--primary btn--big',
+                  // grand finale: all 4 badges earned → the graduation
+                  // certificate screen
+                  onclick: () => go('graduation'),
+                }, 'See Grand Award 🎓')
+              : h('button', {
+                  class: 'btn btn--primary btn--big',
+                  onclick: () => {
+                    toast('You finished them all! 🏆');
+                    confetti(120);
+                    setTimeout(() => go('chapters'), 900);
+                  },
+                }, 'You finished them all! 🏆'),
 
           allDone || earnedMaster
             ? h('button', {
