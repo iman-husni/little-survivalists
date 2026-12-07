@@ -25,7 +25,7 @@ import { getState, getChapterProgress, resetProgress } from '/js/game/core/state
 import { topbar } from '/js/game/components/topbar.js';
 import { explorer } from '/js/game/components/explorer.js';
 import { getCharacter } from '/js/game/components/characters.js';
-import { confetti } from '/js/game/components/feedback.js';
+import { confetti, toast } from '/js/game/components/feedback.js';
 import { SFX } from '/js/game/sfx.js';
 
 /** Chapter medal artwork + ribbon titles (same data the shared
@@ -128,10 +128,24 @@ export function renderGraduation() {
   );
 
   /* ---- reset confirmation modal --------------------------------------- */
+  /* Self-contained: one DOM layer, Escape + backdrop close, and every
+     listener it adds is removed when it closes or when the screen is
+     left — so no duplicate listeners or console errors can occur. */
 
   let confirmModal = null;
+  let confirmEscHandler = null;
+
+  function closeConfirm() {
+    if (confirmEscHandler) {
+      document.removeEventListener('keydown', confirmEscHandler);
+      confirmEscHandler = null;
+    }
+    confirmModal?.remove();
+    confirmModal = null;
+  }
+
   function askReset() {
-    if (confirmModal) return;
+    closeConfirm(); // never two instances at once
     confirmModal = h('div', {
       class: 'graduation__confirm',
       role: 'dialog',
@@ -146,25 +160,41 @@ export function renderGraduation() {
         h('div', { class: 'graduation__confirm-actions' },
           h('button', {
             class: 'btn btn--secondary',
+            type: 'button',
             onclick: () => closeConfirm(),
           }, 'Keep my medals'),
           h('button', {
             class: 'btn btn--primary',
+            type: 'button',
             onclick: () => {
+              // 1. clear stars/badges/chapters + localStorage
               resetProgress();
+              // 2. remove the modal cleanly (with its listeners)
+              closeConfirm();
+              // 3. celebrate, then navigate to the start menu — the
+              //    menu screen re-renders the topbar with 0 stars
+              confetti(40);
               toast('Fresh adventure started! 🌱');
-              go('menu');
+              setTimeout(() => go('menu'), 600);
             },
           }, 'Yes, restart 🔄')
         )
       )
     );
     document.body.append(confirmModal);
+
+    confirmEscHandler = (e) => {
+      if (e.key === 'Escape') closeConfirm();
+    };
+    document.addEventListener('keydown', confirmEscHandler);
   }
-  function closeConfirm() {
-    confirmModal?.remove();
-    confirmModal = null;
+
+  // leaving the graduation screen (route change) must never leave the
+  // modal orphaned over another screen
+  function onGraduationLeave() {
+    closeConfirm();
   }
+  window.addEventListener('hashchange', onGraduationLeave);
 
   /* ---- screen ---------------------------------------------------------- */
 
